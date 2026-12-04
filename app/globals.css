@@ -300,3 +300,7 @@ select.cd-input { appearance: none; padding-right: 36px; background-image: url("
 .cd-selection-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 45; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: calc(100% - 32px); padding: 8px 8px 8px 18px; background: var(--cd-navy); color: #FFFFFF; border-radius: var(--cd-radius); border-bottom: 3px solid var(--cd-blue); box-shadow: 0 12px 32px rgba(7, 26, 48, 0.35); }
 .cd-doc-row--button {
   width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; background: var(--cd-surface); border: 0; border-top: 1px solid var(--cd-divider); }
+@media (max-width: 640px) {
+  .cd-selection-bar { flex-wrap: nowrap; width: calc(100% - 24px); bottom: 12px; gap: 6px; padding-left: 14px; }
+  .cd-selection-bar > :first-child { flex: 1; white-space: nowrap; }
+}
