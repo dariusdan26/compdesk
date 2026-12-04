@@ -1,14 +1,25 @@
 /**
  * Vault Sync — watches the SDS and TDS Vault folders on the Desktop
- * and automatically keeps the CompDesk database + uploads in sync.
+ * and keeps the CompDesk database + file storage in sync.
  *
- * On file ADD:   parse PDF/DOCX → Claude restructure → copy to uploads → insert DB rows
- * On file DELETE: remove uploaded file + delete SDSDocument/TDSDocument + KnowledgeEntry rows
+ * File ADDED:    read it → Claude restructure → upload → insert document + knowledge rows
+ * File CHANGED:  (saved again under the same name) upload the new copy, repoint the
+ *                existing document row (keeps its id, category and manufacturer) and
+ *                rewrite its knowledge text. The old stored copy is left in place.
+ * File DELETED:  remove stored file + document row + knowledge row
  *
- * Also runs a full reconciliation on startup to catch any changes that
- * happened while the script wasn't running.
+ * Scanned PDFs with no text layer are read by Claude directly from the pages.
  *
- * Usage:  npm run vault-sync
+ * On startup it reconciles everything that happened while it wasn't running:
+ * adds missing files, removes stale rows, and updates files whose bytes differ
+ * from the stored copy.
+ *
+ * Usage:
+ *   npm run vault-sync                 watch and sync (writes to the database in .env.local)
+ *   npm run vault-sync -- --dry-run    report what reconciling would do, change nothing, exit
+ *
+ * Optional overrides (for testing against a copy):
+ *   VAULT_SYNC_DATABASE_URL / VAULT_SYNC_DATABASE_AUTH_TOKEN, VAULT_SDS_DIR, VAULT_TDS_DIR
  */
 
 import { createClient } from '@libsql/client'
@@ -19,19 +30,22 @@ import mammoth from 'mammoth'
 import chokidar from 'chokidar'
 import fs from 'fs'
 import path from 'path'
-import { randomUUID } from 'crypto'
+import { createHash, randomUUID } from 'crypto'
 import { fileURLToPath } from 'url'
 import dotenv from 'dotenv'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 
-dotenv.config({ path: path.join(ROOT, '.env.local'), override: true })
+// override: true because the shell may export ANTHROPIC_API_KEY='' which would block the real key.
+dotenv.config({ path: path.join(ROOT, '.env.local'), override: true, quiet: true })
+
+const DRY_RUN = process.argv.includes('--dry-run')
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
-const SDS_VAULT_DIR = '/Users/dariusdan/Desktop/SDS Vault'
-const TDS_VAULT_DIR = '/Users/dariusdan/Desktop/TDS Vault'
+const SDS_VAULT_DIR = process.env.VAULT_SDS_DIR ?? '/Users/dariusdan/Desktop/SDS Vault'
+const TDS_VAULT_DIR = process.env.VAULT_TDS_DIR ?? '/Users/dariusdan/Desktop/TDS Vault'
 
 const VAULTS = [
   { dir: SDS_VAULT_DIR, label: 'SDS Vault', table: 'SDSDocument', sub: 'sds' },
@@ -40,12 +54,12 @@ const VAULTS = [
 
 // ── DB + AI ───────────────────────────────────────────────────────────────────
 
-const db = createClient({
-  url: process.env.DATABASE_URL ?? 'file:./dev.db',
-  authToken: process.env.DATABASE_AUTH_TOKEN,
-})
+const db = process.env.VAULT_SYNC_DATABASE_URL
+  ? createClient({ url: process.env.VAULT_SYNC_DATABASE_URL, authToken: process.env.VAULT_SYNC_DATABASE_AUTH_TOKEN || undefined })
+  : createClient({ url: process.env.DATABASE_URL ?? 'file:./dev.db', authToken: process.env.DATABASE_AUTH_TOKEN })
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+const MODEL = 'claude-sonnet-4-6'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -64,6 +78,25 @@ function isSupportedFile(filePath) {
   const ext = path.extname(filePath).toLowerCase()
   const base = path.basename(filePath)
   return (ext === '.pdf' || ext === '.docx') && !base.startsWith('.')
+}
+
+const sha256 = buf => createHash('sha256').update(buf).digest('hex')
+
+/** True when the file on disk is not byte-for-byte the copy CompDesk serves. */
+async function differsFromStored(buffer, row) {
+  if (Number(row.fileSize) !== buffer.length) return true
+  if (!String(row.filePath ?? '').startsWith('https://')) return false // nothing to compare against
+  const res = await fetch(row.filePath)
+  if (!res.ok) throw new Error(`could not fetch stored copy (HTTP ${res.status})`)
+  return sha256(Buffer.from(await res.arrayBuffer())) !== sha256(buffer)
+}
+
+// One operation at a time per file, so a quick save-then-save can't race itself.
+const pending = new Map()
+function serial(filePath, fn) {
+  const next = (pending.get(filePath) ?? Promise.resolve()).then(fn, fn)
+  pending.set(filePath, next.catch(() => {}))
+  return next
 }
 
 // Order matters — most specific rules first; "General" is the fallback.
@@ -103,18 +136,9 @@ function inferCategory(filename) {
   return 'General'
 }
 
-// ── Parsing ───────────────────────────────────────────────────────────────────
+// ── Reading files ─────────────────────────────────────────────────────────────
 
-async function restructureWithClaude(rawText, filename) {
-  try {
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 4096,
-      messages: [{
-        role: 'user',
-        content: `You are processing raw text extracted from a PDF technical data sheet or safety data sheet. PDF extraction often scrambles multi-column layouts.
-
-Your job is to reconstruct this into a clean, accurate, well-structured markdown document.
+const RESTRUCTURE_RULES = `Your job is to reconstruct this into a clean, accurate, well-structured markdown document.
 
 Rules:
 - Correctly associate ALL property names with their values
@@ -124,39 +148,64 @@ Rules:
 - Use markdown tables for property/value data where appropriate
 - Do not add any information not present in the source text
 - Do not omit any information from the source text
-- Remove repeated boilerplate like company address, phone numbers, and legal disclaimers
+- Remove repeated boilerplate like company address, phone numbers, and legal disclaimers`
 
-Filename: ${filename}
-
-Raw extracted text:
-${rawText}`,
-      }],
-    })
-    return response.content[0].type === 'text' ? response.content[0].text : rawText
-  } catch (err) {
-    console.warn(`  ⚠ Claude restructuring failed for ${filename}, using raw text: ${err.message}`)
-    return rawText
-  }
+/** Ask Claude; throws unless it finished normally with some text. */
+async function claudeText(content) {
+  const res = await anthropic.messages.create({ model: MODEL, max_tokens: 16000, messages: [{ role: 'user', content }] })
+  if (res.stop_reason !== 'end_turn') throw new Error(`Claude stopped early (${res.stop_reason})`)
+  const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('\n\n').trim()
+  if (!text) throw new Error('Claude returned no text')
+  return text
 }
 
-async function parseFile(filePath) {
+/**
+ * Turn a vault file into knowledge-base text.
+ * Text PDFs are restructured by Claude; if that fails, the raw text is used only when
+ * allowRawFallback is set (new files), so an update never replaces good text with scrambled text.
+ * Scanned PDFs (no text layer) are read by Claude straight from the pages.
+ */
+async function extractText(filePath, buffer, { allowRawFallback }) {
+  const filename = path.basename(filePath)
   const ext = path.extname(filePath).toLowerCase()
-  const buffer = fs.readFileSync(filePath)
-
-  if (ext === '.pdf') {
-    const parsed = await pdfParse(buffer)
-    let text = parsed.text.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
-    if (!text) throw new Error('No readable text found in PDF')
-    text = await restructureWithClaude(text, path.basename(filePath))
-    return text
-  }
 
   if (ext === '.docx') {
     const result = await mammoth.extractRawText({ buffer })
-    return result.value.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+    const text = result.value.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+    if (!text) throw new Error('No readable text found in DOCX')
+    return text
   }
 
-  throw new Error(`Unsupported file type: ${ext}`)
+  if (ext !== '.pdf') throw new Error(`Unsupported file type: ${ext}`)
+
+  const parsed = await pdfParse(buffer)
+  const raw = parsed.text.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+
+  if (!raw) {
+    console.log(`  … ${filename} has no text layer (scanned); reading the pages with Claude`)
+    return claudeText([
+      { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buffer.toString('base64') } },
+      { type: 'text', text: `This is a scanned technical data sheet or safety data sheet with no text layer. Read it and transcribe it.\n\n${RESTRUCTURE_RULES}\n\nFilename: ${filename}` },
+    ])
+  }
+
+  try {
+    return await claudeText(`You are processing raw text extracted from a PDF technical data sheet or safety data sheet. PDF extraction often scrambles multi-column layouts.\n\n${RESTRUCTURE_RULES}\n\nFilename: ${filename}\n\nRaw extracted text:\n${raw}`)
+  } catch (err) {
+    if (!allowRawFallback) throw err
+    console.warn(`  ⚠ Claude restructuring failed for ${filename}, using raw text: ${err.message}`)
+    return raw
+  }
+}
+
+async function uploadToStorage(vault, filename, buffer) {
+  const safeBase = filename.replace(/[^a-zA-Z0-9._-]/g, '_')
+  const storedFilename = `${randomUUID()}_${vault.label.replace(/ /g, '_')}_${safeBase}`
+  const blob = await put(`${vault.sub}/${storedFilename}`, buffer, {
+    access: 'public',
+    token: process.env.BLOB_READ_WRITE_TOKEN,
+  })
+  return { storedFilename, url: blob.url }
 }
 
 // ── Add file ──────────────────────────────────────────────────────────────────
@@ -169,54 +218,96 @@ async function addFile(filePath) {
   const baseTitle = titleFromFilename(filename)
   const fullTitle = `${vault.label}/${baseTitle}`
 
-  // Skip if already in DB (idempotent) — document table uses baseTitle, KnowledgeEntry uses fullTitle
-  const existing = await db.execute({ sql: `SELECT id FROM ${vault.table} WHERE title = ?`, args: [baseTitle] })
-  if (existing.rows.length > 0) return
+  // Already known: treat as a possible update instead.
+  const existing = await db.execute({ sql: `SELECT * FROM ${vault.table} WHERE title = ?`, args: [baseTitle] })
+  if (existing.rows.length > 0) return updateFile(filePath, existing.rows[0])
 
   console.log(`[${vault.label}] Adding: ${filename}`)
+  const buffer = fs.readFileSync(filePath)
 
-  // Parse + restructure
   let content
   try {
-    content = await parseFile(filePath)
+    content = await extractText(filePath, buffer, { allowRawFallback: true })
   } catch (err) {
-    console.error(`  ✗ Failed to parse ${filename}: ${err.message}`)
+    console.error(`  ✗ Could not read ${filename}: ${err.message}`)
     return
   }
 
-  if (!content) {
-    console.warn(`  ✗ No content extracted from ${filename}, skipping`)
-    return
-  }
+  const { storedFilename, url } = await uploadToStorage(vault, filename, buffer)
+  const category = inferCategory(filename)
 
-  // Upload file to Vercel Blob
-  const uuid = randomUUID()
-  const safeBase = filename.replace(/[^a-zA-Z0-9._-]/g, '_')
-  const storedFilename = `${uuid}_${vault.label.replace(/ /g, '_')}_${safeBase}`
-  const fileBuffer = fs.readFileSync(filePath)
-  const fileSize = fileBuffer.length
-
-  const blob = await put(`${vault.sub}/${storedFilename}`, fileBuffer, {
-    access: 'public',
-    token: process.env.BLOB_READ_WRITE_TOKEN,
-  })
-  const webPath = blob.url
-
-  // Insert document row — title stored WITHOUT vault prefix (consistent with admin uploads)
+  // Document title is stored WITHOUT the vault prefix (consistent with admin uploads)
   await db.execute({
     sql: `INSERT INTO ${vault.table} (title, manufacturer, category, filename, filePath, fileSize, createdAt)
           VALUES (?, NULL, ?, ?, ?, ?, datetime('now'))`,
-    args: [baseTitle, inferCategory(filename), storedFilename, webPath, fileSize],
+    args: [baseTitle, category, storedFilename, url, buffer.length],
   })
 
-  // Insert knowledge entry — title stored WITH vault prefix to distinguish SDS vs TDS
+  // Knowledge title is stored WITH the vault prefix to tell SDS and TDS apart
   await db.execute({
     sql: `INSERT INTO KnowledgeEntry (title, category, content, createdAt, updatedAt)
           VALUES (?, ?, ?, datetime('now'), datetime('now'))`,
-    args: [fullTitle, inferCategory(filename), content],
+    args: [fullTitle, category, content],
   })
 
   console.log(`  ✓ Added: ${baseTitle}`)
+}
+
+// ── Update file (same name, new contents) ─────────────────────────────────────
+
+async function updateFile(filePath, row) {
+  const vault = vaultForPath(filePath)
+  if (!vault) return
+
+  const filename = path.basename(filePath)
+  const baseTitle = titleFromFilename(filename)
+  const fullTitle = `${vault.label}/${baseTitle}`
+  const buffer = fs.readFileSync(filePath)
+
+  if (!row) {
+    const found = await db.execute({ sql: `SELECT * FROM ${vault.table} WHERE title = ?`, args: [baseTitle] })
+    row = found.rows[0]
+    if (!row) return addFile(filePath)
+  }
+
+  try {
+    if (!(await differsFromStored(buffer, row))) return
+  } catch (err) {
+    console.error(`  ✗ Could not compare ${filename}: ${err.message}`)
+    return
+  }
+
+  console.log(`[${vault.label}] Updating: ${filename}`)
+
+  let content
+  try {
+    content = await extractText(filePath, buffer, { allowRawFallback: false })
+  } catch (err) {
+    console.error(`  ✗ Could not read ${filename}, keeping the current version: ${err.message}`)
+    return
+  }
+
+  const { storedFilename, url } = await uploadToStorage(vault, filename, buffer)
+
+  // Keep id, category, manufacturer and createdAt so admin edits survive.
+  await db.execute({
+    sql: `UPDATE ${vault.table} SET filename = ?, filePath = ?, fileSize = ? WHERE id = ?`,
+    args: [storedFilename, url, buffer.length, row.id],
+  })
+
+  const updated = await db.execute({
+    sql: `UPDATE KnowledgeEntry SET content = ?, updatedAt = datetime('now') WHERE title = ?`,
+    args: [content, fullTitle],
+  })
+  if (updated.rowsAffected === 0) {
+    await db.execute({
+      sql: `INSERT INTO KnowledgeEntry (title, category, content, createdAt, updatedAt)
+            VALUES (?, ?, ?, datetime('now'), datetime('now'))`,
+      args: [fullTitle, row.category, content],
+    })
+  }
+
+  console.log(`  ✓ Updated: ${baseTitle}`)
 }
 
 // ── Remove file ───────────────────────────────────────────────────────────────
@@ -229,25 +320,27 @@ async function removeFile(filePath) {
   const baseTitle = titleFromFilename(filename)
   const fullTitle = `${vault.label}/${baseTitle}`
 
+  // Replacing a file in Finder can show up as delete-then-add. Wait a moment; if the
+  // file is back, treat it as an update so the document keeps its id and category.
+  await new Promise(r => setTimeout(r, 4000))
+  if (fs.existsSync(filePath)) return updateFile(filePath)
+
   console.log(`[${vault.label}] Removing: ${filename}`)
 
-  // Find and delete document row(s) — document table uses baseTitle
   const rows = await db.execute({
-    sql: `SELECT id, filename, filePath FROM ${vault.table} WHERE title = ?`,
+    sql: `SELECT id, filePath FROM ${vault.table} WHERE title = ?`,
     args: [baseTitle],
   })
 
   for (const row of rows.rows) {
-    const storedFilePath = row[2] // filePath column
     try {
-      if (storedFilePath && storedFilePath.startsWith('https://')) {
-        await del(storedFilePath, { token: process.env.BLOB_READ_WRITE_TOKEN })
+      if (row.filePath && String(row.filePath).startsWith('https://')) {
+        await del(String(row.filePath), { token: process.env.BLOB_READ_WRITE_TOKEN })
       }
     } catch { /* already gone or not a blob URL */ }
-    await db.execute({ sql: `DELETE FROM ${vault.table} WHERE id = ?`, args: [row[0]] })
+    await db.execute({ sql: `DELETE FROM ${vault.table} WHERE id = ?`, args: [row.id] })
   }
 
-  // Delete knowledge entry
   await db.execute({ sql: `DELETE FROM KnowledgeEntry WHERE title = ?`, args: [fullTitle] })
 
   console.log(`  ✓ Removed: ${baseTitle}`)
@@ -256,43 +349,55 @@ async function removeFile(filePath) {
 // ── Reconcile on startup ──────────────────────────────────────────────────────
 
 async function reconcile() {
-  console.log('\nReconciling vaults with database...')
+  console.log(`\nReconciling vaults with database${DRY_RUN ? ' (dry run — nothing will change)' : ''}...`)
+  const plan = []
 
   for (const vault of VAULTS) {
-    // Vault files currently on disk — use baseTitle for document table, fullTitle for KnowledgeEntry
     const vaultFiles = fs.readdirSync(vault.dir).filter(f => isSupportedFile(f))
     const vaultBaseTitles = new Set(vaultFiles.map(f => titleFromFilename(f)))
 
-    // DB entries for this vault
-    const { rows: dbRows } = await db.execute(`SELECT id, title, filename FROM ${vault.table}`)
+    const { rows: dbRows } = await db.execute(`SELECT * FROM ${vault.table}`)
+    const byTitle = new Map(dbRows.map(r => [r.title, r]))
 
-    // 1. Remove stale DB entries (file was deleted from vault while script was off)
+    // 1. Stale rows: the file was deleted from the vault while the script was off.
+    //    (filePath is the stored copy's URL; delete that too.)
     for (const row of dbRows) {
-      const dbTitle = row[1] // baseTitle in document table
-      if (!vaultBaseTitles.has(dbTitle)) {
-        const storedFilePath = row[2]
-        const fullTitle = `${vault.label}/${dbTitle}`
-        console.log(`[${vault.label}] Stale: ${dbTitle} — removing`)
-        try {
-          if (storedFilePath && String(storedFilePath).startsWith('https://')) {
-            await del(String(storedFilePath), { token: process.env.BLOB_READ_WRITE_TOKEN })
-          }
-        } catch { /* already gone */ }
-        await db.execute({ sql: `DELETE FROM ${vault.table} WHERE id = ?`, args: [row[0]] })
-        await db.execute({ sql: `DELETE FROM KnowledgeEntry WHERE title = ?`, args: [fullTitle] })
-      }
+      if (vaultBaseTitles.has(row.title)) continue
+      plan.push(`remove ${vault.label}/${row.title}`)
+      if (DRY_RUN) continue
+      console.log(`[${vault.label}] Stale: ${row.title} — removing`)
+      try {
+        if (row.filePath && String(row.filePath).startsWith('https://')) {
+          await del(String(row.filePath), { token: process.env.BLOB_READ_WRITE_TOKEN })
+        }
+      } catch { /* already gone */ }
+      await db.execute({ sql: `DELETE FROM ${vault.table} WHERE id = ?`, args: [row.id] })
+      await db.execute({ sql: `DELETE FROM KnowledgeEntry WHERE title = ?`, args: [`${vault.label}/${row.title}`] })
     }
 
-    // 2. Add vault files not yet in DB (file was added to vault while script was off)
-    const dbBaseTitles = new Set(dbRows.map(r => r[1]))
+    // 2. New files, and files saved again with new contents.
     for (const f of vaultFiles) {
-      const baseTitle = titleFromFilename(f)
-      if (!dbBaseTitles.has(baseTitle)) {
-        await addFile(path.join(vault.dir, f))
+      const filePath = path.join(vault.dir, f)
+      const row = byTitle.get(titleFromFilename(f))
+      if (!row) {
+        plan.push(`add    ${vault.label}/${titleFromFilename(f)}`)
+        if (!DRY_RUN) await addFile(filePath)
+        continue
       }
+      let changed
+      try {
+        changed = await differsFromStored(fs.readFileSync(filePath), row)
+      } catch (err) {
+        console.error(`  ✗ Could not compare ${f}: ${err.message}`)
+        continue
+      }
+      if (!changed) continue
+      plan.push(`update ${vault.label}/${row.title}`)
+      if (!DRY_RUN) await updateFile(filePath, row)
     }
   }
 
+  console.log(plan.length ? plan.map(p => `  ${p}`).join('\n') : '  Everything already matches.')
   console.log('Reconciliation complete.\n')
 }
 
@@ -300,6 +405,7 @@ async function reconcile() {
 
 async function main() {
   await reconcile()
+  if (DRY_RUN) return
 
   const watcher = chokidar.watch([SDS_VAULT_DIR, TDS_VAULT_DIR], {
     ignoreInitial: true,
@@ -308,20 +414,21 @@ async function main() {
     awaitWriteFinish: { stabilityThreshold: 1500, pollInterval: 200 },
   })
 
+  const handle = (fn) => (filePath) => {
+    if (!isSupportedFile(filePath)) return
+    serial(filePath, () => fn(filePath)).catch(err => console.error(`Error syncing ${path.basename(filePath)}:`, err))
+  }
+
   watcher
-    .on('add', filePath => {
-      if (!isSupportedFile(filePath)) return
-      addFile(filePath).catch(err => console.error('Error adding file:', err))
-    })
-    .on('unlink', filePath => {
-      removeFile(filePath).catch(err => console.error('Error removing file:', err))
-    })
+    .on('add', handle(addFile))
+    .on('change', handle(fp => updateFile(fp)))
+    .on('unlink', handle(removeFile))
     .on('error', err => console.error('Watcher error:', err))
 
   console.log('Watching:')
   console.log(`  ${SDS_VAULT_DIR}`)
   console.log(`  ${TDS_VAULT_DIR}`)
-  console.log('\nReady — drop or delete files in the vaults and the knowledge base will sync automatically.')
+  console.log('\nReady — add, replace or delete files in the vaults and CompDesk will sync automatically.')
   console.log('Press Ctrl+C to stop.\n')
 }
 
