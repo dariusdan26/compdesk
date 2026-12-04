@@ -113,17 +113,17 @@ export default async function DashboardPage() {
               <p style={{ fontSize: '0.8125rem', color: '#717680', lineHeight: 1.4 }}>Propose process or material changes.</p>
             </Link>
 
-            {/* NCR — red */}
-            <Link href="/ncrs" style={{ textDecoration: 'none', display: 'block', padding: '1.5rem' }}
-              className="group bg-white rounded-xl border border-[#D4D7DC] hover:border-[#DC2626] hover:shadow-md hover:-translate-y-0.5 transition-all"
+            {/* Work Orders — sky */}
+            <Link href="/work-orders" style={{ textDecoration: 'none', display: 'block', padding: '1.5rem' }}
+              className="group bg-white rounded-xl border border-[#D4D7DC] hover:border-[#0284C7] hover:shadow-md hover:-translate-y-0.5 transition-all"
             >
-              <div style={{ width: '3rem', height: '3rem', borderRadius: '0.5rem', background: '#FEE2E2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.875rem auto' }}>
-                <svg style={{ width: '1.375rem', height: '1.375rem', color: '#DC2626' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <div style={{ width: '3rem', height: '3rem', borderRadius: '0.5rem', background: '#E0F2FE', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.875rem auto' }}>
+                <svg style={{ width: '1.375rem', height: '1.375rem', color: '#0284C7' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                 </svg>
               </div>
-              <h2 style={{ fontWeight: 600, fontSize: '1rem', color: '#1B3A5C', marginBottom: '4px' }}>NCR</h2>
-              <p style={{ fontSize: '0.8125rem', color: '#717680', lineHeight: 1.4 }}>Report a non-conforming material or product.</p>
+              <h2 style={{ fontWeight: 600, fontSize: '1rem', color: '#1B3A5C', marginBottom: '4px' }}>Work Orders</h2>
+              <p style={{ fontSize: '0.8125rem', color: '#717680', lineHeight: 1.4 }}>Log daily work order progress.</p>
             </Link>
 
             {/* Purchase Requisition — emerald */}
@@ -226,16 +226,16 @@ export default async function DashboardPage() {
                   </div>
                   <p style={{ fontSize: '0.9375rem', color: '#8AA0B8' }}>Review, approve, or reject submitted change requests.</p>
                 </Link>
-                <Link href="/admin/ncrs" style={{ textDecoration: 'none', display: 'block', background: '#1B3A5C', borderRadius: '0.75rem', padding: '1.5rem', border: '1px solid #2A4A6E' }}
+                <Link href="/work-orders" style={{ textDecoration: 'none', display: 'block', background: '#1B3A5C', borderRadius: '0.75rem', padding: '1.5rem', border: '1px solid #2A4A6E' }}
                   className="hover:border-[#6B94C0] hover:shadow-md transition-all"
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginBottom: '6px' }}>
                     <svg style={{ width: '1.25rem', height: '1.25rem', color: '#6B94C0', flexShrink: 0 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                     </svg>
-                    <h3 style={{ fontWeight: 600, color: '#ffffff', fontSize: '1.0625rem' }}>Manage NCRs</h3>
+                    <h3 style={{ fontWeight: 600, color: '#ffffff', fontSize: '1.0625rem' }}>Work Order Log</h3>
                   </div>
-                  <p style={{ fontSize: '0.9375rem', color: '#8AA0B8' }}>Review non-conformance reports and set dispositions.</p>
+                  <p style={{ fontSize: '0.9375rem', color: '#8AA0B8' }}>Review production history and export to Excel.</p>
                 </Link>
                 <Link href="/admin/requisitions" style={{ textDecoration: 'none', display: 'block', background: '#1B3A5C', borderRadius: '0.75rem', padding: '1.5rem', border: '1px solid #2A4A6E' }}
                   className="hover:border-[#6B94C0] hover:shadow-md transition-all"

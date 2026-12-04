@@ -23,6 +23,7 @@ model User {
   dispatchChecklists        DispatchChecklist[]
   notificationPreferences   NotificationPreference[]
   pushSubscriptions         PushSubscription[]
+  workOrderEntries          WorkOrderEntry[]
 }
 
 model PushSubscription {
@@ -187,4 +188,45 @@ model TDSDocument {
   filePath     String
   fileSize     Int
   createdAt    DateTime @default(now())
+}
+
+// ── Work Order Log ──
+// One WorkOrder per WO #. Each daily submission is a WorkOrderEntry: a full
+// snapshot of every item's running totals as of that day. The newest entry is
+// the current state; older entries are the production history.
+model WorkOrder {
+  id        Int              @id @default(autoincrement())
+  woNumber  String           @unique
+  status    String           @default("open") // open | complete
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  entries   WorkOrderEntry[]
+}
+
+model WorkOrderEntry {
+  id              Int             @id @default(autoincrement())
+  workOrderId     Int
+  workOrder       WorkOrder       @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  submittedBy     Int?
+  user            User?           @relation(fields: [submittedBy], references: [id], onDelete: SetNull)
+  submittedByName String
+  entryDate       String          // YYYY-MM-DD, the production day being reported
+  createdAt       DateTime        @default(now())
+  items           WorkOrderItem[]
+
+  @@index([workOrderId])
+}
+
+model WorkOrderItem {
+  id           Int            @id @default(autoincrement())
+  entryId      Int
+  entry        WorkOrderEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  sortOrder    Int            @default(0)
+  material     String
+  qtyCompleted Int            @default(0)
+  qtyInProcess Int            @default(0)
+  scrap        Int            @default(0)
+  detail       String?
+
+  @@index([entryId])
 }

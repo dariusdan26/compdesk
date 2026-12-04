@@ -151,7 +151,7 @@ export function PushNotificationManager() {
     position: 'fixed',
     bottom: 16,
     right: 16,
-    zIndex: 9999,
+    zIndex: 40, // below modals (z 50) so it never covers a form's buttons
     background: '#FFFFFF',
     border: '1px solid #D4D7DC',
     borderRadius: 12,
