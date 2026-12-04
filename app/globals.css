@@ -47,6 +47,10 @@
   --cd-radius-sm: 4px;
 }
 
+/* Tailwind's base reset isn't loading (v3-style directives on Tailwind 4), so set
+   the one rule the layouts rely on: padding and borders count inside an element's width. */
+*, *::before, *::after { box-sizing: border-box; }
+
 html,
 body {
   /* Prevent iOS/Android rubber-band bounce that snaps the page back to top */
