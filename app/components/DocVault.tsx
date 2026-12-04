@@ -67,6 +67,18 @@ export function DocVault({
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [activeDoc, setActiveDoc] = useState<VaultDocument | null>(null)
 
+  // Phones and tablets can't show a PDF properly inside the page (they render a
+  // zoomed-in first page), so on touch screens open the file straight in the
+  // device's own viewer. Computers keep the in-page viewer with its Back button.
+  function openDoc(doc: VaultDocument) {
+    const url = `${apiBase}/${doc.id}/file`
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      window.open(url, '_blank', 'noopener')
+    } else {
+      setActiveDoc(doc)
+    }
+  }
+
   const categoryStyle = (cat: string) => categoryColors[cat] ?? categoryColors['General']
 
   function toggleSelect(id: number) {
@@ -226,7 +238,7 @@ export function DocVault({
                         <button
                           type="button"
                           className="cd-doc-row__open"
-                          onClick={() => setActiveDoc(doc)}
+                          onClick={() => openDoc(doc)}
                           aria-label={`Open ${doc.title}`}
                         >
                           <span style={{ flex: 'none', width: 40, height: 40, borderRadius: 'var(--cd-radius-sm)', background: cs.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
