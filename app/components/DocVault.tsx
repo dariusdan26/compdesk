@@ -68,16 +68,26 @@ export function DocVault({
   const [activeDoc, setActiveDoc] = useState<VaultDocument | null>(null)
 
   // Phones and tablets can't show a PDF properly inside the page (they render a
-  // zoomed-in first page), so on touch screens open the file straight in the
-  // device's own viewer. Computers keep the in-page viewer with its Back button.
+  // zoomed-in first page), so on touch screens the file opens in the device's
+  // own viewer. It opens from its storage address, not a CompDesk one: in the
+  // installed iPhone app a CompDesk address would load inside the app with no
+  // way back, while an outside address opens in iOS's viewer sheet, whose Done
+  // button returns to the vault. Computers keep the in-page viewer.
   function openDoc(doc: VaultDocument) {
-    const url = `${apiBase}/${doc.id}/file`
-    if (window.matchMedia('(pointer: coarse)').matches) {
-      window.open(url, '_blank', 'noopener')
-    } else {
+    if (!window.matchMedia('(pointer: coarse)').matches) {
       setActiveDoc(doc)
+      return
     }
+    let url = `${apiBase}/${doc.id}/file`
+    if (/^https:\/\//.test(doc.filePath)) {
+      const ext = extOfFilename(doc.filename)
+      url = ext === '.docx' || ext === '.doc'
+        ? `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(doc.filePath)}`
+        : doc.filePath
+    }
+    window.open(url, '_blank', 'noopener')
   }
+
 
   const categoryStyle = (cat: string) => categoryColors[cat] ?? categoryColors['General']
 
