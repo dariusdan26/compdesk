@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth-config'
 import { prisma } from '@/lib/db'
 import { anthropic } from '@/lib/claude'
+import { rankEntries } from '@/lib/knowledgeSearch'
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
@@ -42,40 +43,7 @@ export async function POST(req: NextRequest) {
     const CHAR_BUDGET = 20_000
     const MAX_ENTRIES = 5
     const MAX_ENTRY_CHARS = 6_000 // truncate any single entry beyond this
-    const STOPWORDS = new Set(['a','an','the','is','it','in','on','of','to','for','and','or','what','how','does','do','can','be','are','was','with','my','i','me','we','our','this','that','at','by','as'])
-
-    let entries: Array<typeof allEntries[0] & { content: string }> = allEntries
-    const keywords = question.toLowerCase()
-      .replace(/[^a-z0-9\s]/g, '')
-      .split(/\s+/)
-      .filter((w: string) => w.length > 2 && !STOPWORDS.has(w))
-
-    if (keywords.length > 0) {
-      const cleanQuestion = question.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim()
-
-      const scored = allEntries.map(entry => {
-        const titleLower = entry.title.toLowerCase()
-        const hay = `${entry.category} ${titleLower} ${entry.content}`.toLowerCase()
-
-        let score = keywords.reduce((n: number, kw: string) => {
-          const wb = new RegExp(`\\b${kw}\\b`, 'gi')
-          const titleHits = (titleLower.match(wb) ?? []).length * 5
-          const bodyHits  = (hay.match(wb) ?? []).length
-          return n + titleHits + bodyHits
-        }, 0)
-
-        for (let i = 0; i < keywords.length - 1; i++) {
-          const phrase = keywords[i] + ' ' + keywords[i + 1]
-          if (titleLower.includes(phrase)) score += 30
-          else if (hay.includes(phrase))   score += 10
-        }
-        if (titleLower.includes(cleanQuestion)) score += 50
-
-        return { entry, score }
-      })
-      scored.sort((a, b) => b.score - a.score)
-      entries = scored.map(s => s.entry)
-    }
+    let entries: Array<typeof allEntries[0] & { content: string }> = rankEntries(question, allEntries)
 
     // Apply budget — hard cap at MAX_ENTRIES
     let total = 0
@@ -117,6 +85,7 @@ Rules:
 - If you don't know, suggest who to ask (e.g. "You may want to check with the production lead or the owner for this one.").
 - Keep answers concise and practical. Staff are on the production floor — they need clear, direct answers.
 - If the question is about safety, always err on the side of caution.
+- Staff often type product codes loosely: "I200", "I-200" and "I 200" mean the same product, as do differences in case or spacing. Treat them as a match. But a missing or different letter or number is a different product (CEM 200 is not CEM I-200), so never swap one for another; if it's unclear which one they mean, say which you answered about.
 
 --- COMPANY KNOWLEDGE BASE ---
 
