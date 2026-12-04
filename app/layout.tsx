@@ -20,8 +20,8 @@ export const metadata: Metadata = {
     telephone: false,
   },
   icons: {
-    icon: '/icon-192.png',
-    apple: '/apple-touch-icon.png',
+    icon: '/icon-192.png?v=3',
+    apple: '/apple-touch-icon.png?v=3',
   },
 }
 

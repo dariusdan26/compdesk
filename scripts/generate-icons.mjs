@@ -8,7 +8,6 @@ import { createElement as h } from 'react'
 import { ImageResponse } from 'next/og.js'
 
 const NAVY = '#072B56'
-const BLUE = '#1D569E'
 
 // The mark: white hex outline around the CEM three-faced cube (24x24 viewBox).
 function mark(px) {
@@ -21,14 +20,12 @@ function mark(px) {
 }
 
 // size: canvas px. markScale: mark size as a share of the canvas.
-// radius: corner radius as a share (0 = full-bleed square). band: blue strip at the bottom.
-function icon(size, { markScale, radius = 0, band = true }) {
-  const bandH = Math.max(1, Math.round(size * 0.055))
+// radius: corner radius as a share (0 = full-bleed square).
+function icon(size, { markScale, radius = 0 }) {
   return h('div', {
     style: { width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', background: NAVY, borderRadius: Math.round(size * radius), overflow: 'hidden' },
   },
     mark(Math.round(size * markScale)),
-    band ? h('div', { style: { position: 'absolute', left: 0, right: 0, bottom: 0, height: bandH, background: BLUE } }) : null,
   )
 }
 
@@ -59,9 +56,9 @@ const any = { markScale: 0.62, radius: 0.22 }
 // iOS rounds the corners itself and needs an opaque, full-bleed square.
 const apple = { markScale: 0.6, radius: 0 }
 // Android masks to a circle or squircle; keep the mark inside the central safe zone.
-const maskable = { markScale: 0.5, radius: 0, band: false }
-// Tiny favicons: bigger mark, no band (it would be a smear at 16px).
-const tiny = { markScale: 0.8, radius: 0.2, band: false }
+const maskable = { markScale: 0.5, radius: 0 }
+// Tiny favicons: bigger mark so it stays readable at 16px.
+const tiny = { markScale: 0.8, radius: 0.2 }
 
 const out = {
   'public/icon-192.png': await png(192, any),
