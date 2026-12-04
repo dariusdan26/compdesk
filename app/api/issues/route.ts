@@ -8,8 +8,9 @@ import { pushNewIssue } from '@/lib/push'
 
 async function triageWithClaude(description: string, category: string, urgency: string): Promise<string> {
   const response = await anthropic.messages.create({
-    model: 'claude-sonnet-4-5',
-    max_tokens: 512,
+    model: 'claude-sonnet-5-5',
+    max_tokens: 16000,
+    output_config: { effort: 'low' },
     messages: [{
       role: 'user',
       content: `You are an operations assistant for a composites distribution and manufacturing company. A staff member has reported the following issue.
@@ -26,7 +27,7 @@ Provide a brief, practical first-response triage. Include:
 Keep it concise — 3 to 5 sentences maximum. Write directly to the staff member.`,
     }],
   })
-  return response.content[0].type === 'text' ? response.content[0].text : ''
+  return response.content.filter(b => b.type === 'text').map(b => b.text).join('\n\n') || ''
 }
 
 export async function GET() {

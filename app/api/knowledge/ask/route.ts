@@ -127,8 +127,9 @@ ${knowledgeSection}
   let response
   try {
     response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-5',
-      max_tokens: 1024,
+      model: 'claude-sonnet-5-5',
+      max_tokens: 16000,
+      output_config: { effort: 'low' },
       system: systemPrompt,
       messages: [{ role: 'user', content: question }],
     })
@@ -143,7 +144,7 @@ ${knowledgeSection}
     throw err
   }
 
-  const answer = response.content[0].type === 'text' ? response.content[0].text : ''
+  const answer = response.content.filter(b => b.type === 'text').map(b => b.text).join('\n\n') || ''
 
   // Log the question
   const user = session.user as { id: string }

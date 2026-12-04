@@ -30,13 +30,14 @@ Filename: ${filename}`,
       ],
     }],
   })
-  return response.content[0].type === 'text' ? response.content[0].text : ''
+  return response.content.filter(b => b.type === 'text').map(b => b.text).join('\n\n') || ''
 }
 
 async function restructureWithClaude(rawText: string, filename: string): Promise<string> {
   const response = await anthropic.messages.create({
-    model: 'claude-sonnet-4-5',
-    max_tokens: 4096,
+    model: 'claude-sonnet-5-5',
+    max_tokens: 16000,
+    output_config: { effort: 'medium' },
     messages: [{
       role: 'user',
       content: `You are processing raw text extracted from a PDF Standard Operating Procedure (SOP). PDF extraction often scrambles layouts — sections may be out of order or interleaved.
@@ -58,7 +59,7 @@ ${rawText}`,
     }],
   })
 
-  return response.content[0].type === 'text' ? response.content[0].text : rawText
+  return response.content.filter(b => b.type === 'text').map(b => b.text).join('\n\n') || rawText
 }
 
 export async function POST(req: NextRequest) {

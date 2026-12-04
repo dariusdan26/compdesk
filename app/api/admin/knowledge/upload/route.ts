@@ -10,8 +10,9 @@ const XLSX = require('xlsx') as typeof import('xlsx')
 
 async function restructurePdfWithClaude(rawText: string, filename: string): Promise<string> {
   const response = await anthropic.messages.create({
-    model: 'claude-sonnet-4-5',
-    max_tokens: 4096,
+    model: 'claude-sonnet-5-5',
+    max_tokens: 16000,
+    output_config: { effort: 'medium' },
     messages: [{
       role: 'user',
       content: `You are processing raw text extracted from a PDF technical data sheet. PDF extraction often scrambles multi-column layouts — values may appear separated from their labels, table rows may be out of order, and sections may be interleaved.
@@ -35,7 +36,7 @@ ${rawText}`
     }],
   })
 
-  return response.content[0].type === 'text' ? response.content[0].text : rawText
+  return response.content.filter(b => b.type === 'text').map(b => b.text).join('\n\n') || rawText
 }
 
 export async function POST(req: NextRequest) {
