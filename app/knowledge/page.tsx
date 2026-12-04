@@ -1,19 +1,66 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import Link from 'next/link'
 import { PageHeader } from '@/app/components/PageHeader'
+import { AnswerText } from '@/app/components/ui/AnswerText'
+import { ChevronRightIcon } from '@/app/components/ui/icons'
 
 interface Message {
   role: 'user' | 'assistant'
   text: string
 }
 
-function HexIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+const STARTERS = [
+  'What is CEM 200?',
+  'Gel time for vinyl ester?',
+  'Fiberglass weight specs?',
+  'Mix ratio for epoxy resin?',
+]
+
+function HexIcon({ size = 14 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} style={style}>
-      <path d="M12 2L21.39 7.5V16.5L12 22L2.61 16.5V7.5L12 2Z" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9z" />
     </svg>
+  )
+}
+
+function SendIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7" />
+    </svg>
+  )
+}
+
+function SearchIcon() {
+  return (
+    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+    </svg>
+  )
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1600)
+    } catch {
+      // Clipboard can be blocked (e.g. insecure context); nothing else to do.
+    }
+  }
+  return (
+    <button type="button" onClick={copy} className="cd-btn cd-btn--ghost cd-btn--sm" style={{ marginLeft: -8, color: copied ? 'var(--cd-success)' : 'var(--cd-text-faint)', fontWeight: 500 }}>
+      {copied ? (
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+      ) : (
+        <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 012-2h9" /></svg>
+      )}
+      {copied ? 'Copied' : 'Copy'}
+    </button>
   )
 }
 
@@ -22,14 +69,21 @@ export default function KnowledgePage() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const lastAnswerRef = useRef<HTMLDivElement>(null)
 
+  // A new answer scrolls to its first line so long answers read from the top;
+  // otherwise (a question just sent, or loading) keep the bottom in view.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const last = messages[messages.length - 1]
+    if (last?.role === 'assistant' && !loading) {
+      lastAnswerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    } else {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    }
   }, [messages, loading])
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    const question = input.trim()
+  async function ask(raw: string) {
+    const question = raw.trim()
     if (!question || loading) return
 
     setInput('')
@@ -51,166 +105,114 @@ export default function KnowledgePage() {
     }
   }
 
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    ask(input)
+  }
+
   const isEmpty = messages.length === 0
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: '#F3F4F6' }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--cd-bg)' }}>
       <PageHeader title="Knowledge Base" />
 
       {isEmpty ? (
-        /* ── Empty state: prominent centered search ── */
-        <div className="flex-1 flex flex-col items-center px-4 pt-10 sm:pt-0 sm:justify-center pb-8">
-          <div style={{ width: '100%', maxWidth: '46rem', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '2.5rem' }}>
-
-            {/* Hex icon */}
-            <div className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-sm" style={{ background: '#E6E8EB' }}>
-              <svg className="w-8 h-8" style={{ color: '#1D569E' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-
-            {/* Title + subtitle */}
-            <div>
-              <h1 className="text-3xl font-bold mb-2" style={{ color: '#072B56' }}>Ask a question</h1>
-              <p className="text-base max-w-md mx-auto leading-relaxed" style={{ color: '#494B4D' }}>
-                Ask about resin types, mix ratios, fiberglass specs, foam grades, panel types, or any process or product question.
-              </p>
-            </div>
-
-            {/* Prominent search bar */}
-            <form onSubmit={handleSubmit} style={{ width: '100%' }}>
-              <div className="flex gap-3">
+        <>
+          {/* ── Start: navy band with the search, then one-tap starter questions ── */}
+          <section className="cd-hero">
+            <svg aria-hidden="true" width="100%" height="100%" style={{ position: 'absolute', inset: 0, opacity: 0.07, pointerEvents: 'none' }}>
+              <defs>
+                <pattern id="cd-hex-kb" width="56" height="97" patternUnits="userSpaceOnUse" patternTransform="scale(1.2)">
+                  <path d="M28 2 52 16v28L28 58 4 44V16zM28 50.5 52 64.5v28M28 50.5 4 64.5v28" fill="none" stroke="#FFFFFF" strokeWidth="2" />
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#cd-hex-kb)" />
+            </svg>
+            <div style={{ position: 'relative', maxWidth: '46rem', margin: '0 auto' }}>
+              <p className="cd-hero__eyebrow">Knowledge base</p>
+              <h1 className="cd-hero__title">What do you need to know?</h1>
+              <p className="cd-hero__sub">Ask about resin types, mix ratios, fiberglass specs, foam grades, panel types, or any process or product question.</p>
+              <form onSubmit={handleSubmit} className="cd-hero__search">
+                <span className="cd-hero__search-icon"><SearchIcon /></span>
                 <input
                   type="text"
                   value={input}
                   onChange={e => setInput(e.target.value)}
-                  placeholder="Ask about a product, process, or spec..."
-                  className="flex-1 bg-white rounded-xl text-base placeholder-[#8FA9C9] focus:outline-none focus:ring-2 transition-all shadow-sm"
-                  style={{ border: '1px solid #B9C0C8', color: '#072B56', '--tw-ring-color': '#1D569E', padding: '1.125rem 1.375rem', fontSize: '1rem' } as React.CSSProperties}
+                  placeholder="Ask about a product or spec"
+                  aria-label="Your question"
+                  enterKeyHint="send"
                 />
-                <button
-                  type="submit"
-                  disabled={!input.trim()}
-                  className="font-semibold rounded-xl text-base transition-all shrink-0 shadow-sm text-white disabled:opacity-40"
-                  style={{ background: '#1D569E', padding: '1.125rem 2rem' }}
-                  onMouseEnter={e => { if (input.trim()) (e.currentTarget as HTMLButtonElement).style.background = '#11487E' }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#1D569E' }}
-                >
-                  Ask
+                <button type="submit" disabled={!input.trim()} className="cd-send" aria-label="Ask">
+                  <SendIcon />
                 </button>
-              </div>
-            </form>
+              </form>
+            </div>
+          </section>
 
-            {/* Example chips */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'center' }}>
-              {[
-                'What is CEM 200?',
-                'Gel time for vinyl ester?',
-                'Fiberglass weight specs?',
-                'Mix ratio for epoxy resin?',
-              ].map(q => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => setInput(q)}
-                  className="px-3.5 py-1.5 bg-white rounded-full text-sm transition-all shadow-sm"
-                  style={{ border: '1px solid #B9C0C8', color: '#1D569E' }}
-                  onMouseEnter={e => {
-                    (e.currentTarget as HTMLButtonElement).style.borderColor = '#1D569E'
-                    ;(e.currentTarget as HTMLButtonElement).style.color = '#072B56'
-                  }}
-                  onMouseLeave={e => {
-                    (e.currentTarget as HTMLButtonElement).style.borderColor = '#B9C0C8'
-                    ;(e.currentTarget as HTMLButtonElement).style.color = '#1D569E'
-                  }}
-                >
-                  {q}
+          <main style={{ width: '100%', maxWidth: '46rem', margin: '0 auto', padding: '24px 16px 48px' }}>
+            <p className="cd-label" style={{ marginBottom: 10 }}>Try one</p>
+            <div className="cd-doc-list">
+              {STARTERS.map(q => (
+                <button key={q} type="button" onClick={() => ask(q)} className="cd-doc-row cd-doc-row--button" style={{ minHeight: 56 }}>
+                  <span style={{ flex: 'none', width: 32, height: 32, borderRadius: 'var(--cd-radius-sm)', background: 'var(--cd-knowledge-tint)', color: 'var(--cd-knowledge)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <HexIcon size={16} />
+                  </span>
+                  <span style={{ flex: 1, fontSize: 16, fontWeight: 500, color: 'var(--cd-navy)' }}>{q}</span>
+                  <ChevronRightIcon size={18} className="cd-tile__chevron" />
                 </button>
               ))}
             </div>
-
-          </div>
-        </div>
+          </main>
+        </>
       ) : (
-        /* ── Chat state: messages + input in a centered column ── */
-        <div className="flex-1 flex flex-col items-center px-4 py-6">
-          <div className="w-full max-w-3xl flex flex-col gap-4">
+        <>
+          {/* ── Chat: messages, with the composer pinned to the bottom ── */}
+          <main style={{ flex: 1, width: '100%', maxWidth: '46rem', margin: '0 auto', padding: '20px 16px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
             {messages.map((msg, i) => (
-              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                {msg.role === 'assistant' && (
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center mr-2 mt-0.5 shrink-0" style={{ background: '#1D569E' }}>
-                    <HexIcon className="w-3.5 h-3.5 text-white" />
+              msg.role === 'user' ? (
+                <div key={i} className="cd-bubble cd-bubble--user">{msg.text}</div>
+              ) : (
+                <div key={i} ref={i === messages.length - 1 ? lastAnswerRef : undefined} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', scrollMarginTop: 76 }}>
+                  <span className="cd-avatar"><HexIcon /></span>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div className="cd-bubble cd-bubble--answer">
+                      <AnswerText text={msg.text} />
+                    </div>
+                    <CopyButton text={msg.text} />
                   </div>
-                )}
-                <div
-                  className="max-w-[85%] rounded-xl whitespace-pre-wrap leading-relaxed"
-                  style={
-                    msg.role === 'user'
-                      ? { background: '#072B56', color: '#fff', borderRadius: '12px 4px 12px 12px', padding: '0.75rem 1.25rem', fontSize: '1rem' }
-                      : { background: '#fff', color: '#072B56', border: '1px solid #D5D9DE', borderRadius: '4px 12px 12px 12px', padding: '0.75rem 1rem', fontSize: '0.9375rem' }
-                  }
-                >
-                  {msg.text}
                 </div>
-              </div>
+              )
             ))}
 
             {loading && (
-              <div className="flex justify-start">
-                <style>{`
-                  @keyframes cd-spin { to { transform: rotate(360deg); } }
-                  @keyframes cd-arc {
-                    0%   { stroke-dashoffset: 110; }
-                    50%  { stroke-dashoffset: 20; }
-                    100% { stroke-dashoffset: 110; }
-                  }
-                `}</style>
-                <div style={{ width: '1.75rem', height: '1.75rem', borderRadius: '0.5rem', background: '#1D569E', display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: '0.5rem', marginTop: '0.125rem', flexShrink: 0 }}>
-                  <HexIcon className="w-3.5 h-3.5 text-white" />
-                </div>
-                <div style={{ background: '#fff', border: '1px solid #D5D9DE', borderRadius: '4px 12px 12px 12px', padding: '1rem 1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-                  <svg width="52" height="52" viewBox="0 0 52 52" fill="none"
-                    style={{ animation: 'cd-spin 1.2s linear infinite', flexShrink: 0 }}>
-                    {/* Track */}
-                    <circle cx="26" cy="26" r="21" stroke="#E6E8EB" strokeWidth="4.5" />
-                    {/* Animated arc */}
-                    <circle cx="26" cy="26" r="21" stroke="#1D569E" strokeWidth="4.5"
-                      strokeLinecap="round"
-                      strokeDasharray="132"
-                      style={{ animation: 'cd-arc 1.2s ease-in-out infinite', transformOrigin: 'center' }}
-                    />
-                  </svg>
-                  <span style={{ fontSize: '0.875rem', color: '#494B4D', letterSpacing: '0.01em' }}>Generating response…</span>
-                </div>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }} role="status" aria-label="Finding an answer">
+                <span className="cd-avatar"><HexIcon /></span>
+                <span className="cd-typing" aria-hidden="true"><span /><span /><span /></span>
+                <span style={{ fontSize: 14, color: 'var(--cd-text-faint)' }}>Checking the knowledge base…</span>
               </div>
             )}
 
             <div ref={bottomRef} />
+          </main>
 
-            {/* Input — sits directly below messages */}
-            <form onSubmit={handleSubmit} className="flex gap-3 mt-2">
+          <div className="cd-composer">
+            <form onSubmit={handleSubmit} style={{ maxWidth: '46rem', margin: '0 auto', display: 'flex', gap: 8, alignItems: 'center' }}>
               <input
                 type="text"
                 value={input}
                 onChange={e => setInput(e.target.value)}
-                placeholder="Ask a follow-up question..."
+                placeholder="Ask a follow-up question"
+                aria-label="Your question"
                 disabled={loading}
-                className="flex-1 rounded-xl focus:outline-none focus:ring-2 transition-all disabled:opacity-50"
-                style={{ background: '#fff', border: '1px solid #B9C0C8', color: '#072B56', '--tw-ring-color': '#1D569E', padding: '1rem 1.25rem', fontSize: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' } as React.CSSProperties}
+                enterKeyHint="send"
+                className="cd-composer__input"
               />
-              <button
-                type="submit"
-                disabled={loading || !input.trim()}
-                className="font-semibold rounded-xl transition-all shrink-0 text-white disabled:opacity-40"
-                style={{ background: '#1D569E', padding: '1rem 1.75rem', fontSize: '1rem' }}
-                onMouseEnter={e => { if (!loading && input.trim()) (e.currentTarget as HTMLButtonElement).style.background = '#11487E' }}
-                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#1D569E' }}
-              >
-                Ask
+              <button type="submit" disabled={loading || !input.trim()} className="cd-send" aria-label="Ask">
+                <SendIcon />
               </button>
             </form>
           </div>
-        </div>
+        </>
       )}
     </div>
   )

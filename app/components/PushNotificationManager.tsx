@@ -185,7 +185,7 @@ export function PushNotificationManager() {
 
   if (state === 'ios-needs-install') {
     return (
-      <div style={containerStyle}>
+      <div style={containerStyle} className="cd-push-pill">
         <span>📱 To enable notifications: tap Share → Add to Home Screen</span>
         <button style={linkButtonStyle} onClick={() => setDismissed(true)}>×</button>
       </div>
@@ -194,7 +194,7 @@ export function PushNotificationManager() {
 
   if (state === 'denied') {
     return (
-      <div style={containerStyle}>
+      <div style={containerStyle} className="cd-push-pill">
         <span>🔕 Notifications blocked — enable in your browser settings</span>
         <button style={linkButtonStyle} onClick={() => setDismissed(true)}>×</button>
       </div>
@@ -203,7 +203,7 @@ export function PushNotificationManager() {
 
   if (state === 'subscribed') {
     return (
-      <div style={containerStyle}>
+      <div style={containerStyle} className="cd-push-pill">
         <span>✅ Notifications enabled</span>
       </div>
     )
@@ -211,7 +211,7 @@ export function PushNotificationManager() {
 
   if (state === 'subscribing' || state === 'unsubscribing') {
     return (
-      <div style={containerStyle}>
+      <div style={containerStyle} className="cd-push-pill">
         <span>{state === 'subscribing' ? 'Enabling…' : 'Disabling…'}</span>
       </div>
     )
@@ -219,7 +219,7 @@ export function PushNotificationManager() {
 
   // idle
   return (
-    <div style={containerStyle}>
+    <div style={containerStyle} className="cd-push-pill">
       <span>🔔 Get notified instantly</span>
       <button style={buttonStyle} onClick={enable}>Enable</button>
       <button style={linkButtonStyle} onClick={() => setDismissed(true)}>Later</button>
