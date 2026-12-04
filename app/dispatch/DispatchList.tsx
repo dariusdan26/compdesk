@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { ChevronRightIcon } from '@/app/components/ui/icons'
 
 interface ChecklistItem { label: string; checked: boolean }
 interface Checklist {
@@ -50,7 +51,7 @@ async function compressImage(file: File): Promise<File> {
 const DEPARTMENTS = ['General', 'Production', 'Quality', 'Safety', 'Warehouse', 'Maintenance', 'Administration', 'Business Central']
 
 const DEPT_COLORS: Record<string, { bg: string; color: string }> = {
-  Production:         { bg: '#E6E8EB', color: '#1D569E' },
+  Production:         { bg: '#E8EFF8', color: '#1D569E' },
   Quality:            { bg: '#FEF9C3', color: '#CA8A04' },
   Safety:             { bg: '#FEE2E2', color: '#DC2626' },
   Warehouse:          { bg: '#D1FAE5', color: '#059669' },
@@ -73,8 +74,42 @@ const DEFAULT_ITEMS: ChecklistItem[] = [
 
 function Badge({ label, style }: { label: string; style: { bg: string; color: string } }) {
   return (
-    <span style={{ fontSize: '0.6875rem', fontWeight: 600, padding: '2px 8px', borderRadius: '9999px', background: style.bg, color: style.color, whiteSpace: 'nowrap' }}>
+    <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 3, background: style.bg, color: style.color, whiteSpace: 'nowrap' }}>
       {label}
+    </span>
+  )
+}
+
+function CheckIcon({ size = 12 }: { size?: number }) {
+  return <svg width={size} height={size} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+}
+
+function CloseIcon({ size = 20 }: { size?: number }) {
+  return <svg width={size} height={size} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
+}
+
+function PlusIcon() {
+  return <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 5v14M5 12h14" /></svg>
+}
+
+function PassBadge({ pass }: { pass: boolean }) {
+  return (
+    <span className={`cd-badge ${pass ? 'cd-badge--complete' : ''}`} style={pass ? { display: 'inline-flex', alignItems: 'center', gap: 4 } : { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FEE2E2', color: '#991B1B' }}>
+      {pass ? <CheckIcon size={11} /> : <CloseIcon size={11} />}{pass ? 'Pass' : 'Fail'}
+    </span>
+  )
+}
+
+// Show "SO " before the number unless it already starts with SO.
+function soPrefix(n: string) {
+  return /^so/i.test(n.trim()) ? '' : 'SO '
+}
+
+// Big pass/fail marker at the start of each list row.
+function StatusSquare({ pass }: { pass: boolean }) {
+  return (
+    <span aria-hidden="true" style={{ flex: 'none', width: 40, height: 40, borderRadius: 'var(--cd-radius-sm)', background: pass ? '#DCFCE7' : '#FEE2E2', color: pass ? 'var(--cd-success)' : 'var(--cd-danger)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {pass ? <CheckIcon size={20} /> : <CloseIcon size={18} />}
     </span>
   )
 }
@@ -180,53 +215,51 @@ export default function DispatchList({ initialChecklists }: { initialChecklists:
     }
   }
 
-  const inputStyle = { width: '100%', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#072B56', fontSize: '0.875rem', background: '#fff', boxSizing: 'border-box' as const }
-  const labelStyle = { display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1D569E', marginBottom: '0.375rem' } as React.CSSProperties
+  const blocked = submitting || compressing || photos.length === 0
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.75rem', gap: '0.75rem', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 24, gap: 12, flexWrap: 'wrap' }}>
         <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#072B56', marginBottom: '2px' }}>Dispatch Checklists</h1>
-          <p style={{ color: '#494B4D', fontSize: '0.875rem' }}>{checklists.length === 0 ? 'No checklists submitted yet' : `${checklists.length} checklist${checklists.length === 1 ? '' : 's'}`}</p>
+          <h1 className="cd-page-title">Dispatch Checklists</h1>
+          <p className="cd-page-sub">{checklists.length === 0 ? 'No checklists submitted yet' : `${checklists.length} checklist${checklists.length === 1 ? '' : 's'}`}</p>
         </div>
-        <button onClick={() => { setShowForm(true); setFormError(''); resetForm() }}
-          style={{ padding: '0.5rem 1.125rem', background: '#1D569E', color: '#fff', border: 'none', borderRadius: '0.625rem', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}
-          onMouseEnter={e => (e.currentTarget.style.background = '#11487E')}
-          onMouseLeave={e => (e.currentTarget.style.background = '#1D569E')}
-        >+ New Checklist</button>
+        <button type="button" className="cd-btn cd-btn--primary" onClick={() => { setShowForm(true); setFormError(''); resetForm() }}>
+          <PlusIcon /> New Checklist
+        </button>
       </div>
 
       {checklists.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '4rem 1rem', background: '#fff', borderRadius: '1rem', border: '1px solid #D5D9DE' }}>
-          <div style={{ width: '3.5rem', height: '3.5rem', borderRadius: '0.875rem', background: '#E6E8EB', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-            <svg width="24" height="24" fill="none" stroke="#1D569E" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        <div className="cd-card" style={{ textAlign: 'center', padding: '4rem 1rem' }}>
+          <div style={{ width: 56, height: 56, borderRadius: 'var(--cd-radius)', background: 'var(--cd-production-tint)', color: 'var(--cd-production)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
+            <svg width="26" height="26" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           </div>
-          <p style={{ color: '#494B4D', fontSize: '0.9375rem', marginBottom: '0.75rem' }}>No dispatch checklists yet.</p>
-          <button onClick={() => setShowForm(true)} style={{ color: '#1D569E', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, fontSize: '0.875rem' }}>Start your first checklist</button>
+          <p style={{ margin: '0 0 12px', color: 'var(--cd-text-muted)', fontSize: 15 }}>No dispatch checklists yet.</p>
+          <button type="button" className="cd-btn cd-btn--secondary" onClick={() => setShowForm(true)}>Start your first checklist</button>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <div className="cd-doc-list">
           {checklists.map(cl => {
             const parsed: ChecklistItem[] = JSON.parse(cl.items)
             const done = parsed.filter(i => i.checked).length
             const isPass = cl.overallStatus === 'pass'
             const ds = DEPT_COLORS[cl.department] ?? DEPT_COLORS.General
             return (
-              <button key={cl.id} onClick={() => setViewing(cl)}
-                style={{ background: '#fff', borderRadius: '0.875rem', padding: '1rem 1.25rem', border: `1px solid ${isPass ? '#BBF7D0' : '#FECACA'}`, cursor: 'pointer', textAlign: 'left', transition: 'box-shadow 0.15s', display: 'block', width: '100%' }}
-                onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 16px rgba(27,58,92,0.1)'}
-                onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.boxShadow = ''}
-              >
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.5rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button key={cl.id} type="button" onClick={() => setViewing(cl)} className="cd-doc-row cd-doc-row--button" style={{ alignItems: 'flex-start', paddingTop: 14, paddingBottom: 14 }}>
+                <StatusSquare pass={isPass} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+                    <span className="cd-doc-row__title">{soPrefix(cl.bcSoNumber)}<span style={{ fontFamily: 'var(--cd-font-mono)', fontWeight: 500 }}>{cl.bcSoNumber}</span></span>
+                    <span style={{ flex: 'none', fontSize: 13, color: 'var(--cd-text-faint)' }}>{new Date(cl.createdAt).toLocaleDateString()}</span>
+                  </span>
+                  <span className="cd-doc-row__meta" style={{ color: 'var(--cd-text-muted)', fontSize: 14 }}>{cl.customerName}</span>
+                  <span className="cd-doc-row__meta" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
                     <Badge label={cl.department} style={ds} />
-                    <Badge label={isPass ? '✓ Pass' : '✗ Fail'} style={{ bg: isPass ? '#D1FAE5' : '#FEE2E2', color: isPass ? '#059669' : '#DC2626' }} />
-                  </div>
-                  <span style={{ fontSize: '0.75rem', color: '#8A9199', flexShrink: 0 }}>{new Date(cl.createdAt).toLocaleDateString()}</span>
-                </div>
-                <p style={{ fontSize: '0.9375rem', color: '#072B56', fontWeight: 600, marginBottom: '0.125rem' }}>SO: {cl.bcSoNumber}</p>
-                <p style={{ fontSize: '0.8125rem', color: '#494B4D' }}>{cl.customerName} · {done}/{parsed.length} checks · by {cl.user.name}</p>
+                    <PassBadge pass={isPass} />
+                    <span><span style={{ fontFamily: 'var(--cd-font-mono)' }}>{done}/{parsed.length}</span> checks · by {cl.user.name}</span>
+                  </span>
+                </span>
+                <ChevronRightIcon size={18} className="cd-tile__chevron" />
               </button>
             )
           })}
@@ -238,25 +271,29 @@ export default function DispatchList({ initialChecklists }: { initialChecklists:
         const parsed: ChecklistItem[] = JSON.parse(viewing.items)
         const isPass = viewing.overallStatus === 'pass'
         return (
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: '0', zIndex: 50 }}>
-            <div style={{ background: '#fff', borderRadius: '1rem 1rem 0 0', boxShadow: '0 -4px 40px rgba(0,0,0,0.18)', width: '100%', maxWidth: '38rem', maxHeight: '92dvh', display: 'flex', flexDirection: 'column', border: '1px solid #D5D9DE' }}>
-              <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #F3F4F6', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexShrink: 0 }}>
-                <div>
-                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.375rem' }}>
+          <div className="cd-modal-overlay">
+            <div className="cd-modal" role="dialog" aria-modal="true" aria-labelledby="dispatch-view-title" style={{ maxWidth: '40rem' }}>
+              <div className="cd-modal__head" style={{ alignItems: 'flex-start' }}>
+                <div style={{ minWidth: 0, paddingTop: 6 }}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
                     <Badge label={viewing.department} style={DEPT_COLORS[viewing.department] ?? DEPT_COLORS.General} />
-                    <Badge label={isPass ? '✓ Pass' : '✗ Fail'} style={{ bg: isPass ? '#D1FAE5' : '#FEE2E2', color: isPass ? '#059669' : '#DC2626' }} />
+                    <PassBadge pass={isPass} />
                   </div>
-                  <p style={{ fontSize: '0.875rem', color: '#072B56', fontWeight: 600 }}>SO: {viewing.bcSoNumber} — {viewing.customerName}</p>
+                  <h2 id="dispatch-view-title" className="cd-modal__title" style={{ fontSize: 22, lineHeight: 1.2 }}>
+                    {soPrefix(viewing.bcSoNumber)}<span style={{ fontFamily: 'var(--cd-font-mono)', fontWeight: 500 }}>{viewing.bcSoNumber}</span> — {viewing.customerName}
+                  </h2>
                 </div>
-                <button onClick={() => setViewing(null)} style={{ color: '#6B7178', background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }} onMouseEnter={e => (e.currentTarget.style.color = '#072B56')} onMouseLeave={e => (e.currentTarget.style.color = '#6B7178')}>
-                  <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
+                <button type="button" onClick={() => setViewing(null)} className="cd-modal__close" aria-label="Close"><CloseIcon /></button>
               </div>
-              <div style={{ padding: '1.5rem', overflowY: 'auto', overscrollBehavior: 'contain', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <div className="cd-modal__body" style={{ gap: 8 }}>
                 {parsed.map((item, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.625rem 0.75rem', borderRadius: '0.5rem', background: item.checked ? '#F0FDF4' : '#FFF1F2', border: `1px solid ${item.checked ? '#BBF7D0' : '#FECACA'}` }}>
-                    <span style={{ fontSize: '1rem', flexShrink: 0 }}>{item.checked ? '✓' : '✗'}</span>
-                    <span style={{ fontSize: '0.875rem', color: item.checked ? '#059669' : '#DC2626' }}>{item.label}</span>
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, padding: '8px 12px', borderRadius: 'var(--cd-radius-sm)', background: item.checked ? '#F0FDF4' : '#FEF2F2', border: `1px solid ${item.checked ? '#BBF7D0' : '#FECACA'}` }}>
+                    <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: 3, background: item.checked ? 'var(--cd-success)' : 'var(--cd-danger)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {item.checked ? <CheckIcon size={13} /> : <CloseIcon size={12} />}
+                    </span>
+                    <span style={{ fontSize: 15, color: item.checked ? '#166534' : '#991B1B' }}>
+                      <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{item.checked ? 'Passed: ' : 'Failed: '}</span>{item.label}
+                    </span>
                   </div>
                 ))}
                 {viewing.photoUrls && (() => {
@@ -264,11 +301,11 @@ export default function DispatchList({ initialChecklists }: { initialChecklists:
                   try { urls = JSON.parse(viewing.photoUrls) } catch { urls = [] }
                   if (urls.length === 0) return null
                   return (
-                    <div style={{ marginTop: '0.5rem' }}>
-                      <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#494B4D', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>Photos ({urls.length})</p>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '0.5rem' }}>
+                    <div style={{ marginTop: 10 }}>
+                      <p className="cd-label">Photos ({urls.length})</p>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
                         {urls.map((url, i) => (
-                          <a key={i} href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', aspectRatio: '1', borderRadius: '0.5rem', overflow: 'hidden', border: '1px solid #D5D9DE', background: '#F1F2F4' }}>
+                          <a key={i} href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', aspectRatio: '1', borderRadius: 'var(--cd-radius-sm)', overflow: 'hidden', border: '1px solid var(--cd-border)', background: 'var(--cd-divider)' }}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={url} alt={`Dispatch photo ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                           </a>
@@ -278,15 +315,15 @@ export default function DispatchList({ initialChecklists }: { initialChecklists:
                   )
                 })()}
                 {viewing.notes && (
-                  <div style={{ marginTop: '0.5rem', padding: '0.875rem 1rem', borderRadius: '0.625rem', background: '#F1F2F4', border: '1px solid #D5D9DE' }}>
-                    <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#494B4D', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Notes</p>
-                    <p style={{ fontSize: '0.875rem', color: '#072B56' }}>{viewing.notes}</p>
+                  <div className="cd-card" style={{ marginTop: 10, padding: '12px 14px', background: '#F8F9FA' }}>
+                    <p className="cd-label">Notes</p>
+                    <p style={{ margin: 0, fontSize: 15, color: 'var(--cd-text)' }}>{viewing.notes}</p>
                   </div>
                 )}
-                <p style={{ fontSize: '0.75rem', color: '#8A9199', marginTop: '0.5rem' }}>Submitted by {viewing.user.name} on {new Date(viewing.createdAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--cd-text-faint)' }}>Submitted by {viewing.user.name} on {new Date(viewing.createdAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
               </div>
-              <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #F3F4F6', display: 'flex', justifyContent: 'flex-end', flexShrink: 0 }}>
-                <button onClick={() => setViewing(null)} style={{ padding: '0.5rem 1rem', fontSize: '0.875rem', fontWeight: 500, color: '#494B4D', background: 'none', border: 'none', cursor: 'pointer' }} onMouseEnter={e => (e.currentTarget.style.color = '#072B56')} onMouseLeave={e => (e.currentTarget.style.color = '#494B4D')}>Close</button>
+              <div className="cd-modal__foot" style={{ justifyContent: 'flex-end' }}>
+                <button type="button" onClick={() => setViewing(null)} className="cd-btn cd-btn--secondary">Close</button>
               </div>
             </div>
           </div>
@@ -295,61 +332,58 @@ export default function DispatchList({ initialChecklists }: { initialChecklists:
 
       {/* New checklist form modal */}
       {showForm && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: '0', zIndex: 50 }}>
-          <div style={{ background: '#fff', borderRadius: '1rem', boxShadow: '0 20px 60px rgba(0,0,0,0.2)', width: '100%', maxWidth: '38rem', maxHeight: '92vh', display: 'flex', flexDirection: 'column', border: '1px solid #D5D9DE' }}>
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #F3F4F6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-              <h2 style={{ fontWeight: 700, color: '#072B56', fontSize: '1.0625rem' }}>New Dispatch Checklist</h2>
-              <button onClick={() => setShowForm(false)} style={{ color: '#6B7178', background: 'none', border: 'none', cursor: 'pointer' }} onMouseEnter={e => (e.currentTarget.style.color = '#072B56')} onMouseLeave={e => (e.currentTarget.style.color = '#6B7178')}>
-                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
+        <div className="cd-modal-overlay">
+          <div className="cd-modal" role="dialog" aria-modal="true" aria-labelledby="dispatch-form-title" style={{ maxWidth: '40rem' }}>
+            <div className="cd-modal__head">
+              <h2 id="dispatch-form-title" className="cd-modal__title">New Dispatch Checklist</h2>
+              <button type="button" onClick={() => setShowForm(false)} className="cd-modal__close" aria-label="Close"><CloseIcon /></button>
             </div>
-            <div style={{ padding: '1.5rem', overflowY: 'auto', overscrollBehavior: 'contain', flex: 1, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div className="cd-modal__body" style={{ gap: 18 }}>
+              <div className="cd-form-2col">
                 <div>
-                  <label style={labelStyle}>BC Sales Order No.</label>
-                  <input value={form.bcSoNumber} onChange={e => setForm(f => ({ ...f, bcSoNumber: e.target.value }))} placeholder="e.g. SO-2024-0456" style={inputStyle} />
+                  <label htmlFor="dispatch-so" className="cd-label">BC Sales Order No.</label>
+                  <input id="dispatch-so" className="cd-input" style={{ fontFamily: 'var(--cd-font-mono)' }} value={form.bcSoNumber} onChange={e => setForm(f => ({ ...f, bcSoNumber: e.target.value }))} placeholder="e.g. SO-2024-0456" autoCapitalize="characters" />
                 </div>
                 <div>
-                  <label style={labelStyle}>Department</label>
-                  <select value={form.department} onChange={e => setForm(f => ({ ...f, department: e.target.value }))} style={inputStyle}>
+                  <label htmlFor="dispatch-dept" className="cd-label">Department</label>
+                  <select id="dispatch-dept" className="cd-input" value={form.department} onChange={e => setForm(f => ({ ...f, department: e.target.value }))}>
                     {DEPARTMENTS.map(d => <option key={d}>{d}</option>)}
                   </select>
                 </div>
               </div>
               <div>
-                <label style={labelStyle}>Customer Name</label>
-                <input value={form.customerName} onChange={e => setForm(f => ({ ...f, customerName: e.target.value }))} placeholder="e.g. Acme Industries" style={inputStyle} />
+                <label htmlFor="dispatch-customer" className="cd-label">Customer Name</label>
+                <input id="dispatch-customer" className="cd-input" value={form.customerName} onChange={e => setForm(f => ({ ...f, customerName: e.target.value }))} placeholder="e.g. Acme Industries" />
               </div>
 
               {/* Checklist items */}
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.625rem' }}>
-                  <label style={{ ...labelStyle, marginBottom: 0 }}>Dispatch Checks</label>
-                  <span style={{ fontSize: '0.8125rem', color: allChecked ? '#059669' : '#494B4D', fontWeight: 600 }}>{checkedCount} / {items.length}</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <span className="cd-label" style={{ marginBottom: 0 }}>Dispatch Checks</span>
+                  <span style={{ fontFamily: 'var(--cd-font-mono)', fontSize: 14, fontWeight: 500, color: allChecked ? 'var(--cd-success)' : 'var(--cd-text-muted)' }}>{checkedCount} / {items.length}</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {items.map((item, i) => (
-                    <button key={i} onClick={() => toggleItem(i)} type="button"
-                      style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.625rem 0.875rem', borderRadius: '0.5rem', border: `1px solid ${item.checked ? '#BBF7D0' : '#D5D9DE'}`, background: item.checked ? '#F0FDF4' : '#F8F9FA', cursor: 'pointer', textAlign: 'left', transition: 'all 0.1s' }}>
-                      <div style={{ width: '1.125rem', height: '1.125rem', borderRadius: '0.25rem', border: `2px solid ${item.checked ? '#059669' : '#B9C0C8'}`, background: item.checked ? '#059669' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all 0.1s' }}>
-                        {item.checked && <svg width="10" height="10" fill="none" stroke="#fff" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
-                      </div>
-                      <span style={{ fontSize: '0.875rem', color: item.checked ? '#059669' : '#1F2328' }}>{item.label}</span>
+                    <button key={i} onClick={() => toggleItem(i)} type="button" aria-pressed={item.checked} className="cd-check-row">
+                      <span aria-hidden="true" className="cd-check-row__box">
+                        {item.checked && <CheckIcon size={13} />}
+                      </span>
+                      <span>{item.label}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <label style={labelStyle}>Notes (optional)</label>
-                <textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Any additional notes or exceptions..." rows={2} style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }} />
+                <label htmlFor="dispatch-notes" className="cd-label">Notes (optional)</label>
+                <textarea id="dispatch-notes" className="cd-input" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Any additional notes or exceptions..." rows={2} />
               </div>
 
               {/* Photo capture */}
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                  <label style={{ ...labelStyle, marginBottom: 0 }}>Photos <span style={{ color: '#DC2626' }}>*</span></label>
-                  <span style={{ fontSize: '0.75rem', color: '#494B4D' }}>{photos.length} / {MAX_PHOTOS}</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <span className="cd-label" style={{ marginBottom: 0 }}>Photos <span style={{ color: 'var(--cd-danger)' }}>*</span></span>
+                  <span style={{ fontFamily: 'var(--cd-font-mono)', fontSize: 14, color: 'var(--cd-text-muted)' }}>{photos.length} / {MAX_PHOTOS}</span>
                 </div>
 
                 <input
@@ -364,38 +398,12 @@ export default function DispatchList({ initialChecklists }: { initialChecklists:
 
                 <button
                   type="button"
+                  className="cd-btn cd-btn--dashed"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={compressing || photos.length >= MAX_PHOTOS}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    width: '100%',
-                    padding: '0.75rem',
-                    borderRadius: '0.5rem',
-                    border: '1.5px dashed #B9C0C8',
-                    background: photos.length >= MAX_PHOTOS ? '#F1F2F4' : '#F7F8F9',
-                    color: photos.length >= MAX_PHOTOS ? '#8A9199' : '#1D569E',
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                    cursor: compressing || photos.length >= MAX_PHOTOS ? 'not-allowed' : 'pointer',
-                    transition: 'all 0.15s',
-                  }}
-                  onMouseEnter={e => {
-                    if (!compressing && photos.length < MAX_PHOTOS) {
-                      (e.currentTarget as HTMLButtonElement).style.background = '#F3F4F6'
-                      ;(e.currentTarget as HTMLButtonElement).style.borderColor = '#1D569E'
-                    }
-                  }}
-                  onMouseLeave={e => {
-                    if (photos.length < MAX_PHOTOS) {
-                      (e.currentTarget as HTMLButtonElement).style.background = '#F7F8F9'
-                      ;(e.currentTarget as HTMLButtonElement).style.borderColor = '#B9C0C8'
-                    }
-                  }}
+                  style={{ width: '100%', minHeight: 52 }}
                 >
-                  <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                   </svg>
@@ -409,35 +417,18 @@ export default function DispatchList({ initialChecklists }: { initialChecklists:
                 </button>
 
                 {photoPreviews.length > 0 && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))', gap: '0.5rem', marginTop: '0.625rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))', gap: 8, marginTop: 10 }}>
                     {photoPreviews.map((url, i) => (
-                      <div key={i} style={{ position: 'relative', aspectRatio: '1', borderRadius: '0.5rem', overflow: 'hidden', border: '1px solid #D5D9DE', background: '#F1F2F4' }}>
+                      <div key={i} style={{ position: 'relative', aspectRatio: '1', borderRadius: 'var(--cd-radius-sm)', overflow: 'hidden', border: '1px solid var(--cd-border)', background: 'var(--cd-divider)' }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={url} alt={`Photo ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                         <button
                           type="button"
                           onClick={() => removePhoto(i)}
                           aria-label={`Remove photo ${i + 1}`}
-                          style={{
-                            position: 'absolute',
-                            top: '4px',
-                            right: '4px',
-                            width: '22px',
-                            height: '22px',
-                            borderRadius: '50%',
-                            background: 'rgba(0,0,0,0.65)',
-                            color: '#fff',
-                            border: 'none',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: 0,
-                          }}
+                          style={{ position: 'absolute', top: 4, right: 4, width: 32, height: 32, borderRadius: '50%', background: 'rgba(7, 26, 48, 0.75)', color: '#FFFFFF', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
                         >
-                          <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
-                          </svg>
+                          <CloseIcon size={14} />
                         </button>
                       </div>
                     ))}
@@ -445,19 +436,19 @@ export default function DispatchList({ initialChecklists }: { initialChecklists:
                 )}
               </div>
 
-              {formError && <p style={{ fontSize: '0.875rem', color: '#B91C1C' }}>{formError}</p>}
+              {formError && (
+                <p role="alert" style={{ margin: 0, padding: '10px 12px', borderRadius: 'var(--cd-radius-sm)', fontSize: 14, fontWeight: 500, background: '#FEF2F2', border: '1px solid #F1B5B5', color: 'var(--cd-danger)' }}>{formError}</p>
+              )}
             </div>
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #F3F4F6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-              <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: allChecked ? '#059669' : '#EA580C' }}>
+            <div className="cd-modal__foot">
+              <span style={{ fontSize: 14, fontWeight: 600, color: allChecked ? 'var(--cd-success)' : 'var(--cd-production)' }}>
                 {allChecked ? '✓ All checks passed — ready to dispatch' : `${items.length - checkedCount} check${items.length - checkedCount === 1 ? '' : 's'} remaining`}
               </span>
-              <div style={{ display: 'flex', gap: '0.625rem' }}>
-                <button onClick={() => setShowForm(false)} style={{ padding: '0.5rem 1rem', fontSize: '0.875rem', fontWeight: 500, color: '#494B4D', background: 'none', border: 'none', cursor: 'pointer' }} onMouseEnter={e => (e.currentTarget.style.color = '#072B56')} onMouseLeave={e => (e.currentTarget.style.color = '#494B4D')}>Cancel</button>
-                <button onClick={handleSubmit} disabled={submitting || compressing || photos.length === 0}
-                  style={{ padding: '0.5rem 1.25rem', fontSize: '0.875rem', fontWeight: 600, background: '#1D569E', color: '#fff', border: 'none', borderRadius: '0.5rem', cursor: (submitting || compressing || photos.length === 0) ? 'not-allowed' : 'pointer', opacity: (submitting || compressing || photos.length === 0) ? 0.6 : 1 }}
-                  onMouseEnter={e => { if (!submitting && !compressing && photos.length > 0) (e.currentTarget as HTMLButtonElement).style.background = '#11487E' }}
-                  onMouseLeave={e => (e.currentTarget.style.background = '#1D569E')}
-                >{submitting ? 'Submitting...' : 'Submit Checklist'}</button>
+              <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
+                <button type="button" onClick={() => setShowForm(false)} className="cd-btn cd-btn--secondary">Cancel</button>
+                <button type="button" onClick={handleSubmit} disabled={blocked} className="cd-btn cd-btn--primary" style={{ cursor: blocked ? 'not-allowed' : 'pointer' }}>
+                  {submitting ? 'Submitting...' : 'Submit Checklist'}
+                </button>
               </div>
             </div>
           </div>
