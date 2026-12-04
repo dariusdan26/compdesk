@@ -245,3 +245,58 @@ textarea.cd-input { padding: 10px 12px; line-height: 1.45; resize: vertical; }
 
 /* Page titles use the condensed display face everywhere. */
 h1 { font-family: var(--cd-font-display); letter-spacing: 0.005em; }
+
+/* ── Page title block (inner pages) ── */
+.cd-page-title { margin: 0; font-weight: 700; font-size: clamp(1.75rem, 3.5vw, 2.125rem); line-height: 1.1; color: var(--cd-navy); }
+.cd-page-sub { margin: 4px 0 0; font-size: 15px; color: var(--cd-text-muted); }
+.cd-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cd-knowledge); }
+
+/* ── Progress meter ── */
+.cd-progress { height: 6px; border-radius: 999px; background: var(--cd-divider); overflow: hidden; }
+.cd-progress__bar { height: 100%; border-radius: 999px; background: var(--cd-knowledge-mark); transition: width 0.4s ease; }
+.cd-progress__bar--done { background: var(--cd-success); }
+.cd-pct { font-family: var(--cd-font-mono); font-weight: 500; font-size: 20px; color: var(--cd-navy); }
+
+/* ── Folder grid (SOP departments) ── */
+.cd-folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.cd-folder {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+  padding: 16px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--cd-surface); border: 1px solid var(--cd-border); border-radius: var(--cd-radius);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cd-folder:hover { border-color: var(--cd-knowledge); box-shadow: 0 2px 0 var(--cd-knowledge); }
+.cd-folder__name { font-family: var(--cd-font-display); font-weight: 600; font-size: 18px; line-height: 1.2; color: var(--cd-navy); }
+.cd-folder__meta { font-size: 13px; color: var(--cd-text-faint); display: flex; align-items: center; gap: 4px; }
+@media (max-width: 640px) {
+  .cd-folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cd-folder { padding: 14px 12px; gap: 10px; }
+  .cd-folder__name { font-size: 16px; }
+}
+
+/* ── Document rows: one grouped list, divider between rows ── */
+.cd-doc-list { background: var(--cd-surface); border: 1px solid var(--cd-border); border-radius: var(--cd-radius); overflow: hidden; }
+.cd-doc-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border-top: 1px solid var(--cd-divider); transition: background 0.15s; }
+.cd-doc-row:first-child { border-top: none; }
+.cd-doc-row:hover { background: #F8F9FA; }
+.cd-doc-row--selected, .cd-doc-row--selected:hover { background: var(--cd-blue-tint); }
+.cd-doc-row__open { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; min-height: 44px; text-align: left; background: transparent; border: none; padding: 0; cursor: pointer; font: inherit; color: inherit; }
+.cd-doc-row__title { display: block; font-size: 15px; font-weight: 600; color: var(--cd-navy); line-height: 1.3; }
+.cd-doc-row__meta { display: block; font-size: 13px; color: var(--cd-text-faint); margin-top: 1px; }
+.cd-doc-row__check { width: 20px; height: 20px; flex: none; cursor: pointer; accent-color: var(--cd-navy); }
+.cd-doc-ext { font-family: var(--cd-font-mono); font-size: 11px; font-weight: 500; padding: 2px 6px; border-radius: 3px; background: var(--cd-divider); color: var(--cd-charcoal); }
+@media (max-width: 640px) {
+  .cd-doc-row { padding: 10px 12px; gap: 10px; }
+  .cd-doc-row__open { gap: 12px; }
+}
+
+/* ── Search + select ── */
+.cd-search { position: relative; }
+.cd-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--cd-text-faint); pointer-events: none; }
+.cd-search .cd-input { padding-left: 38px; }
+select.cd-input { appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23494B4D' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; cursor: pointer; }
+
+/* ── Floating selection bar ── */
+.cd-selection-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 45; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: calc(100% - 32px); padding: 8px 8px 8px 18px; background: var(--cd-navy); color: #FFFFFF; border-radius: var(--cd-radius); border-bottom: 3px solid var(--cd-blue); box-shadow: 0 12px 32px rgba(7, 26, 48, 0.35); }
+.cd-doc-row--button {
+  width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; background: var(--cd-surface); border: 0; border-top: 1px solid var(--cd-divider); }

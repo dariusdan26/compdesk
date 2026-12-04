@@ -20,10 +20,10 @@ export default async function SOPsPage() {
   const acknowledgedIds = new Set(acknowledgements.map(a => a.sopId))
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F3F4F6' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--cd-bg)' }}>
       <PageHeader title="SOP Library" />
 
-      <main style={{ maxWidth: '72rem', margin: '0 auto', padding: '2rem 1rem' }}>
+      <main style={{ maxWidth: '64rem', margin: '0 auto', padding: '2rem 1rem' }}>
         <SOPList
           initialSops={sops.map(s => ({ ...s, createdAt: s.createdAt.toISOString(), updatedAt: s.updatedAt.toISOString() }))}
           initialAcknowledgedIds={Array.from(acknowledgedIds)}

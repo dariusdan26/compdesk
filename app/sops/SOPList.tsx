@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ChevronLeftIcon, ChevronRightIcon } from '@/app/components/ui/icons'
 
 interface SOP {
   id: number
@@ -13,12 +14,12 @@ interface SOP {
 }
 
 const DEPT_COLORS: Record<string, { bg: string; icon: string; text: string }> = {
-  Production:        { bg: '#E6E8EB', icon: '#1D569E', text: '#072B56' },
+  Production:        { bg: '#E8EFF8', icon: '#1D569E', text: '#072B56' },
   Quality:           { bg: '#FEF9C3', icon: '#CA8A04', text: '#713F12' },
   Safety:            { bg: '#FEE2E2', icon: '#DC2626', text: '#7F1D1D' },
   Warehouse:         { bg: '#D1FAE5', icon: '#059669', text: '#064E3B' },
   Maintenance:       { bg: '#EDE9FE', icon: '#7C3AED', text: '#3B0764' },
-  'Business Central': { bg: '#FFF7ED', icon: '#EA580C', text: '#7C2D12' },
+  'Business Central': { bg: '#FFEDD5', icon: '#EA580C', text: '#7C2D12' },
   Administration: { bg: '#FFE4E6', icon: '#E11D48', text: '#881337' },
   General:        { bg: '#F1F2F4', icon: '#494B4D', text: '#0F172A' },
 }
@@ -35,7 +36,7 @@ function getDeptStyle(dept: string) {
 function SOPIcon({ dept, size = 28 }: { dept: string; size?: number }) {
   const s = getDeptStyle(dept)
   return (
-    <svg width={size} height={size} fill="none" stroke={s.icon} viewBox="0 0 24 24">
+    <svg width={size} height={size} fill="none" stroke={s.icon} viewBox="0 0 24 24" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
         d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
     </svg>
@@ -45,10 +46,50 @@ function SOPIcon({ dept, size = 28 }: { dept: string; size?: number }) {
 function FolderIcon({ dept, size = 32 }: { dept: string; size?: number }) {
   const s = getDeptStyle(dept)
   return (
-    <svg width={size} height={size} fill="none" stroke={s.icon} viewBox="0 0 24 24">
+    <svg width={size} height={size} fill="none" stroke={s.icon} viewBox="0 0 24 24" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
         d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
     </svg>
+  )
+}
+
+function CheckIcon({ size = 12 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+    </svg>
+  )
+}
+
+function IconSquare({ dept, size, children }: { dept: string; size: number; children: React.ReactNode }) {
+  return (
+    <span style={{ flex: 'none', width: size, height: size, borderRadius: 'var(--cd-radius-sm)', background: getDeptStyle(dept).bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {children}
+    </span>
+  )
+}
+
+// Title, "x of y acknowledged", percent and a progress bar.
+function ProgressHeader({ title, icon, acked, total, emptyText }: { title: string; icon?: React.ReactNode; acked: number; total: number; emptyText: string }) {
+  const pct = total > 0 ? Math.round((acked / total) * 100) : 0
+  return (
+    <div style={{ marginBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14, marginBottom: 12 }}>
+        {icon}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h1 className="cd-page-title">{title}</h1>
+          <p className="cd-page-sub">{total === 0 ? emptyText : `${acked} of ${total} acknowledged`}</p>
+        </div>
+        {total > 0 && (
+          <span className="cd-pct" style={{ color: pct === 100 ? 'var(--cd-success)' : undefined }}>{pct}%</span>
+        )}
+      </div>
+      {total > 0 && (
+        <div className="cd-progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${title} acknowledged`}>
+          <div className={`cd-progress__bar${pct === 100 ? ' cd-progress__bar--done' : ''}`} style={{ width: `${pct}%` }} />
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -74,12 +115,10 @@ export default function SOPList({
 
   const total = sops.length
   const acknowledged = sops.filter(s => acknowledgedIds.has(s.id)).length
-  const pct = total > 0 ? Math.round((acknowledged / total) * 100) : 0
 
   const deptSops = selectedDept ? sops.filter(s => s.department === selectedDept) : []
   const deptTotal = deptSops.length
   const deptAcked = deptSops.filter(s => acknowledgedIds.has(s.id)).length
-  const deptPct = deptTotal > 0 ? Math.round((deptAcked / deptTotal) * 100) : 0
 
   async function handleAcknowledge(sopId: number) {
     setAcknowledging(sopId)
@@ -109,97 +148,30 @@ export default function SOPList({
   if (view === 'departments') {
     return (
       <div>
-        {/* Header + overall progress */}
-        <div style={{ marginBottom: '1.75rem' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: '0.625rem' }}>
-            <div>
-              <h1 style={{ fontSize: '1.375rem', fontWeight: 700, color: '#072B56', marginBottom: '2px' }}>SOP Library</h1>
-              <p style={{ color: '#494B4D', fontSize: '0.875rem' }}>
-                {total === 0 ? 'No procedures published yet' : `${acknowledged} of ${total} acknowledged`}
-              </p>
-            </div>
-            {total > 0 && (
-              <span style={{ fontSize: '1.125rem', fontWeight: 700, color: pct === 100 ? '#16A34A' : '#072B56' }}>{pct}%</span>
-            )}
-          </div>
-          {total > 0 && (
-            <div style={{ height: '6px', borderRadius: '9999px', background: '#D5D9DE', overflow: 'hidden' }}>
-              <div style={{
-                height: '100%', borderRadius: '9999px', background: pct === 100 ? '#22C55E' : '#1D569E',
-                width: `${pct}%`, transition: 'width 0.4s ease',
-              }} />
-            </div>
-          )}
-        </div>
+        <ProgressHeader title="SOP Library" acked={acknowledged} total={total} emptyText="No procedures published yet" />
 
-        {/* Department folder grid */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
-          gap: '1rem',
-        }}>
+        <div className="cd-folder-grid">
           {allDepts.map(dept => {
-            const ds = getDeptStyle(dept)
             const dSops = sops.filter(s => s.department === dept)
             const dAcked = dSops.filter(s => acknowledgedIds.has(s.id)).length
             const allAcked = dSops.length > 0 && dAcked === dSops.length
 
             return (
-              <button
-                key={dept}
-                onClick={() => openDept(dept)}
-                style={{
-                  background: '#fff',
-                  borderRadius: '1rem',
-                  padding: '1.375rem 1rem 1.125rem',
-                  border: `1.5px solid ${allAcked ? '#BBF7D0' : '#D5D9DE'}`,
-                  cursor: 'pointer',
-                  textAlign: 'center',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '0.625rem',
-                  transition: 'box-shadow 0.15s, border-color 0.15s, transform 0.15s',
-                }}
-                onMouseEnter={e => {
-                  (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 16px rgba(27,58,92,0.12)'
-                  ;(e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-2px)'
-                }}
-                onMouseLeave={e => {
-                  (e.currentTarget as HTMLButtonElement).style.boxShadow = ''
-                  ;(e.currentTarget as HTMLButtonElement).style.transform = ''
-                }}
-              >
-                {/* Folder icon */}
-                <div style={{
-                  width: '3.5rem', height: '3.5rem', borderRadius: '0.75rem',
-                  background: ds.bg, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  flexShrink: 0,
-                }}>
-                  <FolderIcon dept={dept} size={30} />
-                </div>
-
-                {/* Dept name */}
-                <p style={{
-                  fontWeight: 600, fontSize: '0.8125rem', color: '#072B56',
-                  lineHeight: 1.35, textAlign: 'center',
-                }}>
-                  {dept}
-                </p>
-
-                {/* Count / progress */}
-                {dSops.length === 0 ? (
-                  <span style={{ fontSize: '0.6875rem', color: '#8A9199' }}>No SOPs yet</span>
-                ) : allAcked ? (
-                  <span style={{ fontSize: '0.6875rem', color: '#16A34A', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '3px' }}>
-                    <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                    </svg>
-                    All done
-                  </span>
-                ) : (
-                  <span style={{ fontSize: '0.6875rem', color: '#6B7178' }}>
-                    {dAcked} of {dSops.length} done
+              <button key={dept} type="button" onClick={() => openDept(dept)} className="cd-folder">
+                <IconSquare dept={dept} size={44}><FolderIcon dept={dept} size={24} /></IconSquare>
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
+                  <span className="cd-folder__name">{dept}</span>
+                  {dSops.length === 0 ? (
+                    <span className="cd-folder__meta" style={{ color: '#8A9199' }}>No SOPs yet</span>
+                  ) : allAcked ? (
+                    <span className="cd-folder__meta" style={{ color: 'var(--cd-success)', fontWeight: 600 }}><CheckIcon /> All done</span>
+                  ) : (
+                    <span className="cd-folder__meta">{dAcked} of {dSops.length} done</span>
+                  )}
+                </span>
+                {dSops.length > 0 && (
+                  <span className="cd-progress" style={{ width: '100%', height: 4 }} aria-hidden="true">
+                    <span className={`cd-progress__bar${allAcked ? ' cd-progress__bar--done' : ''}`} style={{ display: 'block', width: `${Math.round((dAcked / dSops.length) * 100)}%` }} />
                   </span>
                 )}
               </button>
@@ -210,144 +182,48 @@ export default function SOPList({
     )
   }
 
-  // ── SOP card view (drill-in) ────────────────────────────────────────────────
-  const ds = getDeptStyle(selectedDept!)
-
+  // ── SOP list view (drill-in) ────────────────────────────────────────────────
   return (
     <div>
-      {/* Back + breadcrumb */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginBottom: '1.5rem' }}>
-        <button
-          onClick={goBack}
-          style={{
-            display: 'flex', alignItems: 'center', gap: '0.375rem',
-            color: '#1D569E', background: 'none', border: 'none', cursor: 'pointer',
-            fontSize: '0.875rem', fontWeight: 500, padding: 0,
-          }}
-          onMouseEnter={e => (e.currentTarget.style.color = '#072B56')}
-          onMouseLeave={e => (e.currentTarget.style.color = '#1D569E')}
-        >
-          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          SOP Library
-        </button>
-        <span style={{ color: '#8A9199', fontSize: '0.875rem' }}>/</span>
-        <span style={{ fontSize: '0.875rem', color: '#072B56', fontWeight: 600 }}>{selectedDept}</span>
-      </div>
+      <button type="button" onClick={goBack} className="cd-btn cd-btn--ghost" style={{ marginLeft: -8, marginBottom: 12 }}>
+        <ChevronLeftIcon size={18} />
+        SOP Library
+      </button>
 
-      {/* Dept header + progress */}
-      <div style={{ marginBottom: '1.75rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
-          <div style={{
-            width: '2.75rem', height: '2.75rem', borderRadius: '0.75rem',
-            background: ds.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-          }}>
-            <FolderIcon dept={selectedDept!} size={24} />
-          </div>
-          <div>
-            <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#072B56', marginBottom: '2px' }}>{selectedDept}</h1>
-            <p style={{ color: '#494B4D', fontSize: '0.875rem' }}>
-              {deptTotal === 0 ? 'No procedures yet' : `${deptAcked} of ${deptTotal} acknowledged`}
-            </p>
-          </div>
-          {deptTotal > 0 && (
-            <span style={{ marginLeft: 'auto', fontSize: '1.125rem', fontWeight: 700, color: deptPct === 100 ? '#16A34A' : '#072B56' }}>
-              {deptPct}%
-            </span>
-          )}
-        </div>
-        {deptTotal > 0 && (
-          <div style={{ height: '6px', borderRadius: '9999px', background: '#D5D9DE', overflow: 'hidden' }}>
-            <div style={{
-              height: '100%', borderRadius: '9999px', background: deptPct === 100 ? '#22C55E' : '#1D569E',
-              width: `${deptPct}%`, transition: 'width 0.4s ease',
-            }} />
-          </div>
-        )}
-      </div>
+      <ProgressHeader
+        title={selectedDept!}
+        icon={<IconSquare dept={selectedDept!} size={48}><FolderIcon dept={selectedDept!} size={26} /></IconSquare>}
+        acked={deptAcked}
+        total={deptTotal}
+        emptyText="No procedures yet"
+      />
 
-      {/* Empty state */}
       {deptTotal === 0 ? (
-        <div style={{ textAlign: 'center', padding: '4rem 1rem' }}>
-          <div style={{
-            width: '4rem', height: '4rem', borderRadius: '1rem', background: ds.bg,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem auto',
-          }}>
-            <FolderIcon dept={selectedDept!} size={32} />
+        <div className="cd-card" style={{ textAlign: 'center', padding: '3.5rem 1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+            <IconSquare dept={selectedDept!} size={56}><FolderIcon dept={selectedDept!} size={30} /></IconSquare>
           </div>
-          <p style={{ color: '#494B4D', fontSize: '0.9375rem' }}>No SOPs in this department yet.</p>
+          <p style={{ margin: 0, color: 'var(--cd-text-muted)', fontSize: 15 }}>No SOPs in this department yet.</p>
         </div>
       ) : (
-        // SOP card grid
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
-          gap: '1rem',
-        }}>
+        <div className="cd-doc-list">
           {deptSops.map(sop => {
             const isAcked = acknowledgedIds.has(sop.id)
-            const sopDs = getDeptStyle(sop.department)
             return (
-              <button
-                key={sop.id}
-                onClick={() => setViewingSop(sop)}
-                style={{
-                  position: 'relative',
-                  background: '#fff',
-                  borderRadius: '1rem',
-                  padding: '1.25rem 1rem 1rem',
-                  border: `1.5px solid ${isAcked ? '#BBF7D0' : '#D5D9DE'}`,
-                  cursor: 'pointer',
-                  textAlign: 'center',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '0.625rem',
-                  transition: 'box-shadow 0.15s, border-color 0.15s, transform 0.15s',
-                }}
-                onMouseEnter={e => {
-                  (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 16px rgba(27,58,92,0.12)'
-                  ;(e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-2px)'
-                }}
-                onMouseLeave={e => {
-                  (e.currentTarget as HTMLButtonElement).style.boxShadow = ''
-                  ;(e.currentTarget as HTMLButtonElement).style.transform = ''
-                }}
-              >
-                {/* Acknowledged badge */}
-                {isAcked && (
-                  <div style={{
-                    position: 'absolute', top: '0.5rem', right: '0.5rem',
-                    width: '1.25rem', height: '1.25rem', borderRadius: '9999px',
-                    background: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    <svg style={{ width: '0.75rem', height: '0.75rem', color: '#16A34A' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                )}
-
-                {/* Icon */}
-                <div style={{
-                  width: '3.5rem', height: '3.5rem', borderRadius: '0.75rem',
-                  background: sopDs.bg, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  flexShrink: 0,
-                }}>
-                  <SOPIcon dept={sop.department} size={28} />
-                </div>
-
-                {/* Title */}
-                <p style={{
-                  fontWeight: 600, fontSize: '0.8125rem', color: '#072B56',
-                  lineHeight: 1.35, textAlign: 'center',
-                  display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                } as React.CSSProperties}>
-                  {sop.title}
-                </p>
-
-                {/* Version */}
-                <span style={{ fontSize: '0.6875rem', color: '#6B7178' }}>v{sop.version}</span>
+              <button key={sop.id} type="button" onClick={() => setViewingSop(sop)} className="cd-doc-row cd-doc-row--button">
+                <IconSquare dept={sop.department} size={40}><SOPIcon dept={sop.department} size={22} /></IconSquare>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span className="cd-doc-row__title">{sop.title}</span>
+                  <span className="cd-doc-row__meta" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                    {isAcked ? (
+                      <span className="cd-badge cd-badge--complete" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><CheckIcon size={11} /> Done</span>
+                    ) : (
+                      <span className="cd-badge cd-badge--open">To read</span>
+                    )}
+                    <span style={{ fontFamily: 'var(--cd-font-mono)' }}>v{sop.version}</span>
+                  </span>
+                </span>
+                <ChevronRightIcon size={18} className="cd-tile__chevron" />
               </button>
             )
           })}
@@ -356,75 +232,44 @@ export default function SOPList({
 
       {/* View / Acknowledge modal */}
       {viewingSop && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 50,
-        }}>
-          <div style={{
-            background: '#fff', borderRadius: '1rem', boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
-            width: '100%', maxWidth: '42rem', maxHeight: '85vh', display: 'flex', flexDirection: 'column',
-            border: '1px solid #D5D9DE',
-          }}>
-            {/* Modal header */}
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #F3F4F6', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexShrink: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
-                <div style={{
-                  width: '2.75rem', height: '2.75rem', borderRadius: '0.625rem',
-                  background: getDeptStyle(viewingSop.department).bg,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                }}>
-                  <SOPIcon dept={viewingSop.department} size={22} />
+        <div className="cd-modal-overlay">
+          <div className="cd-modal" role="dialog" aria-modal="true" aria-labelledby="sop-modal-title" style={{ maxWidth: '44rem' }}>
+            <div className="cd-modal__head" style={{ alignItems: 'flex-start' }}>
+              <div style={{ minWidth: 0, paddingTop: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 3, background: getDeptStyle(viewingSop.department).bg, color: getDeptStyle(viewingSop.department).text }}>
+                    {viewingSop.department}
+                  </span>
+                  <span style={{ fontSize: 13, fontFamily: 'var(--cd-font-mono)', opacity: 0.75 }}>v{viewingSop.version}</span>
+                  {acknowledgedIds.has(viewingSop.id) && (
+                    <span className="cd-badge cd-badge--complete" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><CheckIcon size={11} /> Acknowledged</span>
+                  )}
                 </div>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '3px' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 500, padding: '1px 7px', borderRadius: '9999px', background: getDeptStyle(viewingSop.department).bg, color: getDeptStyle(viewingSop.department).icon }}>
-                      {viewingSop.department}
-                    </span>
-                    <span style={{ fontSize: '0.75rem', color: '#6B7178' }}>v{viewingSop.version}</span>
-                    {acknowledgedIds.has(viewingSop.id) && (
-                      <span style={{ fontSize: '0.75rem', color: '#16A34A', fontWeight: 500 }}>✓ Acknowledged</span>
-                    )}
-                  </div>
-                  <h2 style={{ fontWeight: 700, color: '#072B56', fontSize: '1.0625rem', lineHeight: 1.3 }}>{viewingSop.title}</h2>
-                </div>
+                <h2 id="sop-modal-title" className="cd-modal__title" style={{ fontSize: 22, lineHeight: 1.2 }}>{viewingSop.title}</h2>
               </div>
-              <button onClick={() => setViewingSop(null)}
-                style={{ color: '#6B7178', background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0, marginTop: '2px' }}
-                onMouseEnter={e => (e.currentTarget.style.color = '#072B56')}
-                onMouseLeave={e => (e.currentTarget.style.color = '#6B7178')}
-              >
-                <svg style={{ width: '1.25rem', height: '1.25rem' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <button type="button" onClick={() => setViewingSop(null)} className="cd-modal__close" aria-label="Close">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
 
-            {/* Content */}
-            <div style={{ padding: '1.5rem', overflowY: 'auto', overscrollBehavior: 'contain', flex: 1 }}>
-              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '0.875rem', color: '#1F2328', lineHeight: 1.65 }}>
+            <div className="cd-modal__body">
+              <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 15, color: 'var(--cd-text)', lineHeight: 1.65 }}>
                 {viewingSop.content}
               </pre>
             </div>
 
-            {/* Footer */}
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #F3F4F6', display: 'flex', justifyContent: 'flex-end', gap: '0.625rem', flexShrink: 0 }}>
-              <button onClick={() => setViewingSop(null)}
-                style={{ padding: '0.5rem 1rem', fontSize: '0.875rem', fontWeight: 500, color: '#494B4D', background: 'none', border: 'none', cursor: 'pointer' }}
-                onMouseEnter={e => (e.currentTarget.style.color = '#072B56')}
-                onMouseLeave={e => (e.currentTarget.style.color = '#494B4D')}
-              >
+            <div className="cd-modal__foot" style={{ justifyContent: 'flex-end' }}>
+              <button type="button" onClick={() => setViewingSop(null)} className="cd-btn cd-btn--secondary">
                 Close
               </button>
               {!acknowledgedIds.has(viewingSop.id) && (
                 <button
+                  type="button"
                   onClick={() => { handleAcknowledge(viewingSop.id); setViewingSop(null) }}
                   disabled={acknowledging === viewingSop.id}
-                  style={{
-                    padding: '0.5rem 1.25rem', fontSize: '0.875rem', fontWeight: 600,
-                    background: '#072B56', color: '#fff', border: 'none', borderRadius: '0.5rem', cursor: 'pointer',
-                  }}
-                  onMouseEnter={e => (e.currentTarget.style.background = '#11487E')}
-                  onMouseLeave={e => (e.currentTarget.style.background = '#072B56')}
+                  className="cd-btn cd-btn--primary"
                 >
                   {acknowledging === viewingSop.id ? 'Saving...' : 'Acknowledge'}
                 </button>
