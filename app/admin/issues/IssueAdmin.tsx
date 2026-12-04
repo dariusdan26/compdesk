@@ -20,25 +20,25 @@ const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }
   open:          { bg: '#FEE2E2', color: '#DC2626', label: 'Open' },
   investigating: { bg: '#FEF9C3', color: '#CA8A04', label: 'Investigating' },
   resolved:      { bg: '#D1FAE5', color: '#059669', label: 'Resolved' },
-  closed:        { bg: '#F2F3F5', color: '#475569', label: 'Closed' },
+  closed:        { bg: '#F1F2F4', color: '#494B4D', label: 'Closed' },
 }
 
 const URGENCY_STYLES: Record<string, { bg: string; color: string }> = {
-  Low:      { bg: '#F2F3F5', color: '#475569' },
+  Low:      { bg: '#F1F2F4', color: '#494B4D' },
   Medium:   { bg: '#FEF9C3', color: '#CA8A04' },
   High:     { bg: '#FFEDD5', color: '#EA580C' },
   Critical: { bg: '#FEE2E2', color: '#DC2626' },
 }
 
 const DEPT_COLORS: Record<string, { bg: string; color: string }> = {
-  Production:         { bg: '#E0E4E9', color: '#4E7FB5' },
+  Production:         { bg: '#E6E8EB', color: '#1D569E' },
   Quality:            { bg: '#FEF9C3', color: '#CA8A04' },
   Safety:             { bg: '#FEE2E2', color: '#DC2626' },
   Warehouse:          { bg: '#D1FAE5', color: '#059669' },
   Maintenance:        { bg: '#EDE9FE', color: '#7C3AED' },
   'Business Central': { bg: '#FFF7ED', color: '#EA580C' },
   Administration:     { bg: '#FFE4E6', color: '#E11D48' },
-  General:            { bg: '#F2F3F5', color: '#475569' },
+  General:            { bg: '#F1F2F4', color: '#494B4D' },
 }
 
 function Badge({ label, style }: { label: string; style: { bg: string; color: string } }) {
@@ -110,7 +110,7 @@ export default function IssueAdmin({ initialIssues }: { initialIssues: Issue[] }
 
   const selectStyle = {
     padding: '0.4375rem 0.75rem', borderRadius: '0.5rem',
-    border: '1px solid #C8CDD3', color: '#1B3A5C', fontSize: '0.8125rem',
+    border: '1px solid #B9C0C8', color: '#072B56', fontSize: '0.8125rem',
     background: '#fff', cursor: 'pointer',
   }
 
@@ -119,8 +119,8 @@ export default function IssueAdmin({ initialIssues }: { initialIssues: Issue[] }
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '1.5rem', gap: '1rem', flexWrap: 'wrap' }}>
         <div>
-          <h1 style={{ fontSize: '1.375rem', fontWeight: 700, color: '#1B3A5C', marginBottom: '4px' }}>Issue Reports</h1>
-          <p style={{ color: '#717680', fontSize: '0.875rem' }}>
+          <h1 style={{ fontSize: '1.375rem', fontWeight: 700, color: '#072B56', marginBottom: '4px' }}>Issue Reports</h1>
+          <p style={{ color: '#494B4D', fontSize: '0.875rem' }}>
             {issues.length} total
             {openCount > 0 && <span style={{ color: '#DC2626', fontWeight: 600 }}> · {openCount} open</span>}
             {criticalCount > 0 && <span style={{ color: '#DC2626', fontWeight: 700 }}> · {criticalCount} critical</span>}
@@ -140,7 +140,7 @@ export default function IssueAdmin({ initialIssues }: { initialIssues: Issue[] }
 
       {/* Issue list */}
       {filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '3rem', background: '#fff', borderRadius: '1rem', border: '1px solid #D4D7DC', color: '#717680', fontSize: '0.9375rem' }}>
+        <div style={{ textAlign: 'center', padding: '3rem', background: '#fff', borderRadius: '1rem', border: '1px solid #D5D9DE', color: '#494B4D', fontSize: '0.9375rem' }}>
           No issue reports match the current filters.
         </div>
       ) : (
@@ -155,7 +155,7 @@ export default function IssueAdmin({ initialIssues }: { initialIssues: Issue[] }
                 onClick={() => openIssue(issue)}
                 style={{
                   background: '#fff', borderRadius: '0.875rem', padding: '1rem 1.25rem',
-                  border: `1px solid ${issue.status === 'open' && issue.urgency === 'Critical' ? '#FECACA' : '#D4D7DC'}`,
+                  border: `1px solid ${issue.status === 'open' && issue.urgency === 'Critical' ? '#FECACA' : '#D5D9DE'}`,
                   cursor: 'pointer', textAlign: 'left', width: '100%',
                   transition: 'box-shadow 0.15s',
                 }}
@@ -168,16 +168,16 @@ export default function IssueAdmin({ initialIssues }: { initialIssues: Issue[] }
                       <Badge label={issue.category} style={ds} />
                       <Badge label={issue.urgency} style={us} />
                       <Badge label={ss.label} style={ss} />
-                      <span style={{ fontSize: '0.75rem', color: '#717680' }}>— {issue.user.name}</span>
+                      <span style={{ fontSize: '0.75rem', color: '#494B4D' }}>— {issue.user.name}</span>
                     </div>
                     <p style={{
-                      fontSize: '0.875rem', color: '#1B3A5C', margin: 0,
+                      fontSize: '0.875rem', color: '#072B56', margin: 0,
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                     }}>
                       {issue.description}
                     </p>
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: '#B0B4B9', flexShrink: 0 }}>
+                  <span style={{ fontSize: '0.75rem', color: '#8A9199', flexShrink: 0 }}>
                     {new Date(issue.createdAt).toLocaleDateString()}
                   </span>
                 </div>
@@ -190,17 +190,17 @@ export default function IssueAdmin({ initialIssues }: { initialIssues: Issue[] }
       {/* Detail / edit modal */}
       {viewing && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 50 }}>
-          <div style={{ background: '#fff', borderRadius: '1rem', boxShadow: '0 20px 60px rgba(0,0,0,0.2)', width: '100%', maxWidth: '42rem', maxHeight: '90vh', display: 'flex', flexDirection: 'column', border: '1px solid #D4D7DC' }}>
+          <div style={{ background: '#fff', borderRadius: '1rem', boxShadow: '0 20px 60px rgba(0,0,0,0.2)', width: '100%', maxWidth: '42rem', maxHeight: '90vh', display: 'flex', flexDirection: 'column', border: '1px solid #D5D9DE' }}>
             {/* Modal header */}
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #F0F2F5', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexShrink: 0 }}>
+            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #F3F4F6', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexShrink: 0 }}>
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
                 <Badge label={viewing.category} style={DEPT_COLORS[viewing.category] ?? DEPT_COLORS.General} />
                 <Badge label={viewing.urgency} style={URGENCY_STYLES[viewing.urgency] ?? URGENCY_STYLES.Medium} />
-                <span style={{ fontSize: '0.8125rem', color: '#717680' }}>— {viewing.user.name}</span>
+                <span style={{ fontSize: '0.8125rem', color: '#494B4D' }}>— {viewing.user.name}</span>
               </div>
-              <button onClick={() => setViewing(null)} style={{ color: '#8A8F96', background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }}
-                onMouseEnter={e => (e.currentTarget.style.color = '#1B3A5C')}
-                onMouseLeave={e => (e.currentTarget.style.color = '#8A8F96')}
+              <button onClick={() => setViewing(null)} style={{ color: '#6B7178', background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }}
+                onMouseEnter={e => (e.currentTarget.style.color = '#072B56')}
+                onMouseLeave={e => (e.currentTarget.style.color = '#6B7178')}
               >
                 <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -211,8 +211,8 @@ export default function IssueAdmin({ initialIssues }: { initialIssues: Issue[] }
             {/* Modal body */}
             <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div>
-                <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#717680', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Issue Description</p>
-                <p style={{ fontSize: '0.9375rem', color: '#1B3A5C', lineHeight: 1.6, margin: 0 }}>{viewing.description}</p>
+                <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#494B4D', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Issue Description</p>
+                <p style={{ fontSize: '0.9375rem', color: '#072B56', lineHeight: 1.6, margin: 0 }}>{viewing.description}</p>
               </div>
 
               {viewing.aiResponse && (
@@ -229,34 +229,34 @@ export default function IssueAdmin({ initialIssues }: { initialIssues: Issue[] }
 
               {/* Status update */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#4E7FB5', marginBottom: '0.375rem' }}>Status</label>
+                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1D569E', marginBottom: '0.375rem' }}>Status</label>
                 <select
                   value={editStatus}
                   onChange={e => setEditStatus(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #C8CDD3', color: '#1B3A5C', fontSize: '0.875rem', background: '#fff' }}
+                  style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#072B56', fontSize: '0.875rem', background: '#fff' }}
                 >
                   {STATUS_OPTIONS.map(s => <option key={s} value={s}>{STATUS_STYLES[s].label}</option>)}
                 </select>
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#4E7FB5', marginBottom: '0.375rem' }}>Resolution Note</label>
+                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1D569E', marginBottom: '0.375rem' }}>Resolution Note</label>
                 <textarea
                   value={editResolution}
                   onChange={e => setEditResolution(e.target.value)}
                   placeholder="Describe how the issue was resolved or what action was taken..."
                   rows={3}
-                  style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #C8CDD3', color: '#1B3A5C', fontSize: '0.875rem', resize: 'vertical', fontFamily: 'inherit' }}
+                  style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#072B56', fontSize: '0.875rem', resize: 'vertical', fontFamily: 'inherit' }}
                 />
               </div>
 
-              <p style={{ fontSize: '0.75rem', color: '#B0B4B9', margin: 0 }}>
+              <p style={{ fontSize: '0.75rem', color: '#8A9199', margin: 0 }}>
                 Reported {new Date(viewing.createdAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
             </div>
 
             {/* Modal footer */}
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #F0F2F5', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #F3F4F6', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
               <button
                 onClick={handleDelete}
                 disabled={deleting}
@@ -268,18 +268,18 @@ export default function IssueAdmin({ initialIssues }: { initialIssues: Issue[] }
               </button>
               <div style={{ display: 'flex', gap: '0.625rem' }}>
                 <button onClick={() => setViewing(null)}
-                  style={{ padding: '0.5rem 1rem', fontSize: '0.875rem', fontWeight: 500, color: '#717680', background: 'none', border: 'none', cursor: 'pointer' }}
-                  onMouseEnter={e => (e.currentTarget.style.color = '#1B3A5C')}
-                  onMouseLeave={e => (e.currentTarget.style.color = '#717680')}
+                  style={{ padding: '0.5rem 1rem', fontSize: '0.875rem', fontWeight: 500, color: '#494B4D', background: 'none', border: 'none', cursor: 'pointer' }}
+                  onMouseEnter={e => (e.currentTarget.style.color = '#072B56')}
+                  onMouseLeave={e => (e.currentTarget.style.color = '#494B4D')}
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  style={{ padding: '0.5rem 1.25rem', fontSize: '0.875rem', fontWeight: 600, background: '#4E7FB5', color: '#fff', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', opacity: saving ? 0.6 : 1 }}
-                  onMouseEnter={e => { if (!saving) (e.currentTarget as HTMLButtonElement).style.background = '#3A6A9A' }}
-                  onMouseLeave={e => (e.currentTarget.style.background = '#4E7FB5')}
+                  style={{ padding: '0.5rem 1.25rem', fontSize: '0.875rem', fontWeight: 600, background: '#1D569E', color: '#fff', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', opacity: saving ? 0.6 : 1 }}
+                  onMouseEnter={e => { if (!saving) (e.currentTarget as HTMLButtonElement).style.background = '#11487E' }}
+                  onMouseLeave={e => (e.currentTarget.style.background = '#1D569E')}
                 >
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>

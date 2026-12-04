@@ -22,25 +22,25 @@ const CATEGORIES = [
 const STATUSES = ['open', 'under_review', 'approved', 'rejected']
 
 const DEPT_COLORS: Record<string, { bg: string; color: string }> = {
-  Production:         { bg: '#E0E4E9', color: '#4E7FB5' },
+  Production:         { bg: '#E6E8EB', color: '#1D569E' },
   Quality:            { bg: '#FEF9C3', color: '#CA8A04' },
   Safety:             { bg: '#FEE2E2', color: '#DC2626' },
   Warehouse:          { bg: '#D1FAE5', color: '#059669' },
   Maintenance:        { bg: '#EDE9FE', color: '#7C3AED' },
   'Business Central': { bg: '#FFF7ED', color: '#EA580C' },
   Administration:     { bg: '#FFE4E6', color: '#E11D48' },
-  General:            { bg: '#F2F3F5', color: '#475569' },
+  General:            { bg: '#F1F2F4', color: '#494B4D' },
 }
 
 const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }> = {
   open:         { bg: '#FEF9C3', color: '#CA8A04', label: 'Open' },
-  under_review: { bg: '#E0E4E9', color: '#4E7FB5', label: 'Under Review' },
+  under_review: { bg: '#E6E8EB', color: '#1D569E', label: 'Under Review' },
   approved:     { bg: '#D1FAE5', color: '#059669', label: 'Approved' },
   rejected:     { bg: '#FEE2E2', color: '#DC2626', label: 'Rejected' },
 }
 
 const URGENCY_STYLES: Record<string, { bg: string; color: string }> = {
-  Low:      { bg: '#F2F3F5', color: '#475569' },
+  Low:      { bg: '#F1F2F4', color: '#494B4D' },
   Medium:   { bg: '#FEF9C3', color: '#CA8A04' },
   High:     { bg: '#FFEDD5', color: '#EA580C' },
   Critical: { bg: '#FEE2E2', color: '#DC2626' },
@@ -113,8 +113,8 @@ export default function ChangeRequestAdmin({ initialRequests }: { initialRequest
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '1.5rem', gap: '1rem', flexWrap: 'wrap' }}>
         <div>
-          <h1 style={{ fontSize: '1.375rem', fontWeight: 700, color: '#1B3A5C', marginBottom: '2px' }}>Change Requests</h1>
-          <p style={{ color: '#717680', fontSize: '0.875rem' }}>
+          <h1 style={{ fontSize: '1.375rem', fontWeight: 700, color: '#072B56', marginBottom: '2px' }}>Change Requests</h1>
+          <p style={{ color: '#494B4D', fontSize: '0.875rem' }}>
             {requests.length} total{openCount > 0 ? ` · ${openCount} open` : ''}
           </p>
         </div>
@@ -125,7 +125,7 @@ export default function ChangeRequestAdmin({ initialRequests }: { initialRequest
         <select
           value={filterStatus}
           onChange={e => setFilterStatus(e.target.value)}
-          style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #C8CDD3', color: '#1B3A5C', fontSize: '0.875rem', background: '#fff' }}
+          style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#072B56', fontSize: '0.875rem', background: '#fff' }}
         >
           <option value="all">All Statuses</option>
           {STATUSES.map(s => <option key={s} value={s}>{STATUS_STYLES[s].label}</option>)}
@@ -133,14 +133,14 @@ export default function ChangeRequestAdmin({ initialRequests }: { initialRequest
         <select
           value={filterCategory}
           onChange={e => setFilterCategory(e.target.value)}
-          style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #C8CDD3', color: '#1B3A5C', fontSize: '0.875rem', background: '#fff' }}
+          style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#072B56', fontSize: '0.875rem', background: '#fff' }}
         >
           {CATEGORIES.map(c => <option key={c}>{c}</option>)}
         </select>
         {(filterStatus !== 'all' || filterCategory !== 'All') && (
           <button
             onClick={() => { setFilterStatus('all'); setFilterCategory('All') }}
-            style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #C8CDD3', color: '#717680', fontSize: '0.875rem', background: '#fff', cursor: 'pointer' }}
+            style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#494B4D', fontSize: '0.875rem', background: '#fff', cursor: 'pointer' }}
           >
             Clear filters
           </button>
@@ -149,8 +149,8 @@ export default function ChangeRequestAdmin({ initialRequests }: { initialRequest
 
       {/* List */}
       {filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '4rem 1rem', background: '#fff', borderRadius: '1rem', border: '1px solid #D4D7DC' }}>
-          <p style={{ color: '#717680', fontSize: '0.9375rem' }}>No change requests match the current filters.</p>
+        <div style={{ textAlign: 'center', padding: '4rem 1rem', background: '#fff', borderRadius: '1rem', border: '1px solid #D5D9DE' }}>
+          <p style={{ color: '#494B4D', fontSize: '0.9375rem' }}>No change requests match the current filters.</p>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
@@ -161,33 +161,33 @@ export default function ChangeRequestAdmin({ initialRequests }: { initialRequest
             return (
               <div
                 key={req.id}
-                style={{ background: '#fff', borderRadius: '0.875rem', padding: '1rem 1.25rem', border: '1px solid #D4D7DC', display: 'flex', alignItems: 'flex-start', gap: '1rem' }}
+                style={{ background: '#fff', borderRadius: '0.875rem', padding: '1rem 1.25rem', border: '1px solid #D5D9DE', display: 'flex', alignItems: 'flex-start', gap: '1rem' }}
               >
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.375rem', flexWrap: 'wrap' }}>
                     <Badge label={req.category} style={ds} />
                     <Badge label={req.urgency} style={us} />
                     <Badge label={ss.label} style={ss} />
-                    <span style={{ fontSize: '0.75rem', color: '#8A8F96' }}>{req.user.name}</span>
-                    <span style={{ fontSize: '0.75rem', color: '#B0B4B9', marginLeft: 'auto' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#6B7178' }}>{req.user.name}</span>
+                    <span style={{ fontSize: '0.75rem', color: '#8A9199', marginLeft: 'auto' }}>
                       {new Date(req.createdAt).toLocaleDateString()}
                     </span>
                   </div>
-                  <p style={{ fontSize: '0.875rem', color: '#1B3A5C', fontWeight: 500, marginBottom: '0.25rem',
+                  <p style={{ fontSize: '0.875rem', color: '#072B56', fontWeight: 500, marginBottom: '0.25rem',
                     display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                   } as React.CSSProperties}>
                     {req.description}
                   </p>
                   {req.adminNote && (
-                    <p style={{ fontSize: '0.75rem', color: '#717680', marginTop: '0.25rem' }}>Note: {req.adminNote}</p>
+                    <p style={{ fontSize: '0.75rem', color: '#494B4D', marginTop: '0.25rem' }}>Note: {req.adminNote}</p>
                   )}
                 </div>
                 <div style={{ display: 'flex', gap: '0.625rem', flexShrink: 0, alignItems: 'center' }}>
                   <button
                     onClick={() => openReview(req)}
-                    style={{ fontSize: '0.8125rem', fontWeight: 500, color: '#4E7FB5', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                    onMouseEnter={e => (e.currentTarget.style.color = '#1B3A5C')}
-                    onMouseLeave={e => (e.currentTarget.style.color = '#4E7FB5')}
+                    style={{ fontSize: '0.8125rem', fontWeight: 500, color: '#1D569E', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                    onMouseEnter={e => (e.currentTarget.style.color = '#072B56')}
+                    onMouseLeave={e => (e.currentTarget.style.color = '#1D569E')}
                   >
                     Review
                   </button>
@@ -210,16 +210,16 @@ export default function ChangeRequestAdmin({ initialRequests }: { initialRequest
       {/* Review modal */}
       {viewing && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 50 }}>
-          <div style={{ background: '#fff', borderRadius: '1rem', boxShadow: '0 20px 60px rgba(0,0,0,0.2)', width: '100%', maxWidth: '42rem', maxHeight: '90vh', display: 'flex', flexDirection: 'column', border: '1px solid #D4D7DC' }}>
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #F0F2F5', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+          <div style={{ background: '#fff', borderRadius: '1rem', boxShadow: '0 20px 60px rgba(0,0,0,0.2)', width: '100%', maxWidth: '42rem', maxHeight: '90vh', display: 'flex', flexDirection: 'column', border: '1px solid #D5D9DE' }}>
+            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #F3F4F6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 <Badge label={viewing.category} style={DEPT_COLORS[viewing.category] ?? DEPT_COLORS.General} />
                 <Badge label={viewing.urgency} style={URGENCY_STYLES[viewing.urgency] ?? URGENCY_STYLES.Medium} />
-                <span style={{ fontSize: '0.8125rem', color: '#717680' }}>by {viewing.user.name}</span>
+                <span style={{ fontSize: '0.8125rem', color: '#494B4D' }}>by {viewing.user.name}</span>
               </div>
-              <button onClick={() => setViewing(null)} style={{ color: '#8A8F96', background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }}
-                onMouseEnter={e => (e.currentTarget.style.color = '#1B3A5C')}
-                onMouseLeave={e => (e.currentTarget.style.color = '#8A8F96')}
+              <button onClick={() => setViewing(null)} style={{ color: '#6B7178', background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }}
+                onMouseEnter={e => (e.currentTarget.style.color = '#072B56')}
+                onMouseLeave={e => (e.currentTarget.style.color = '#6B7178')}
               >
                 <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -229,40 +229,40 @@ export default function ChangeRequestAdmin({ initialRequests }: { initialRequest
 
             <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div>
-                <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#717680', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Proposed Change</p>
-                <p style={{ fontSize: '0.9375rem', color: '#1B3A5C', lineHeight: 1.6 }}>{viewing.description}</p>
+                <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#494B4D', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Proposed Change</p>
+                <p style={{ fontSize: '0.9375rem', color: '#072B56', lineHeight: 1.6 }}>{viewing.description}</p>
               </div>
               <div>
-                <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#717680', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Reason</p>
-                <p style={{ fontSize: '0.9375rem', color: '#374151', lineHeight: 1.6 }}>{viewing.reason}</p>
+                <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#494B4D', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Reason</p>
+                <p style={{ fontSize: '0.9375rem', color: '#1F2328', lineHeight: 1.6 }}>{viewing.reason}</p>
               </div>
 
               {/* Admin controls */}
-              <div style={{ borderTop: '1px solid #F0F2F5', paddingTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ borderTop: '1px solid #F3F4F6', paddingTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#4E7FB5', marginBottom: '0.375rem' }}>Status</label>
+                  <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1D569E', marginBottom: '0.375rem' }}>Status</label>
                   <select
                     value={editStatus}
                     onChange={e => setEditStatus(e.target.value)}
-                    style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #C8CDD3', color: '#1B3A5C', fontSize: '0.875rem', background: '#fff' }}
+                    style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#072B56', fontSize: '0.875rem', background: '#fff' }}
                   >
                     {STATUSES.map(s => <option key={s} value={s}>{STATUS_STYLES[s].label}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#4E7FB5', marginBottom: '0.375rem' }}>Admin Note <span style={{ fontWeight: 400, color: '#8A8F96' }}>(optional)</span></label>
+                  <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1D569E', marginBottom: '0.375rem' }}>Admin Note <span style={{ fontWeight: 400, color: '#6B7178' }}>(optional)</span></label>
                   <textarea
                     value={editNote}
                     onChange={e => setEditNote(e.target.value)}
                     placeholder="Add a note for the requester..."
                     rows={3}
-                    style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #C8CDD3', color: '#1B3A5C', fontSize: '0.875rem', resize: 'vertical', fontFamily: 'inherit' }}
+                    style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#072B56', fontSize: '0.875rem', resize: 'vertical', fontFamily: 'inherit' }}
                   />
                 </div>
               </div>
             </div>
 
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #F0F2F5', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #F3F4F6', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
               <button
                 onClick={() => handleDelete(viewing.id)}
                 disabled={deletingId === viewing.id}
@@ -272,18 +272,18 @@ export default function ChangeRequestAdmin({ initialRequests }: { initialRequest
               </button>
               <div style={{ display: 'flex', gap: '0.625rem' }}>
                 <button onClick={() => setViewing(null)}
-                  style={{ padding: '0.5rem 1rem', fontSize: '0.875rem', fontWeight: 500, color: '#717680', background: 'none', border: 'none', cursor: 'pointer' }}
-                  onMouseEnter={e => (e.currentTarget.style.color = '#1B3A5C')}
-                  onMouseLeave={e => (e.currentTarget.style.color = '#717680')}
+                  style={{ padding: '0.5rem 1rem', fontSize: '0.875rem', fontWeight: 500, color: '#494B4D', background: 'none', border: 'none', cursor: 'pointer' }}
+                  onMouseEnter={e => (e.currentTarget.style.color = '#072B56')}
+                  onMouseLeave={e => (e.currentTarget.style.color = '#494B4D')}
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  style={{ padding: '0.5rem 1.25rem', fontSize: '0.875rem', fontWeight: 600, background: '#4E7FB5', color: '#fff', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', opacity: saving ? 0.6 : 1 }}
-                  onMouseEnter={e => { if (!saving) (e.currentTarget as HTMLButtonElement).style.background = '#3A6A9A' }}
-                  onMouseLeave={e => (e.currentTarget.style.background = '#4E7FB5')}
+                  style={{ padding: '0.5rem 1.25rem', fontSize: '0.875rem', fontWeight: 600, background: '#1D569E', color: '#fff', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', opacity: saving ? 0.6 : 1 }}
+                  onMouseEnter={e => { if (!saving) (e.currentTarget as HTMLButtonElement).style.background = '#11487E' }}
+                  onMouseLeave={e => (e.currentTarget.style.background = '#1D569E')}
                 >
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>

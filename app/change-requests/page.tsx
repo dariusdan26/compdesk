@@ -16,7 +16,7 @@ export default async function ChangeRequestsPage() {
   })
 
   return (
-    <main style={{ minHeight: '100vh', background: '#F0F2F5' }}>
+    <main style={{ minHeight: '100vh', background: '#F3F4F6' }}>
       <PageHeader title="Change Requests" />
 
       <div style={{ maxWidth: '52rem', margin: '0 auto', padding: '2rem 1.5rem' }}>

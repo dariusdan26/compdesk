@@ -153,19 +153,19 @@ export function PushNotificationManager() {
     right: 16,
     zIndex: 40, // below modals (z 50) so it never covers a form's buttons
     background: '#FFFFFF',
-    border: '1px solid #D4D7DC',
+    border: '1px solid #D5D9DE',
     borderRadius: 12,
     padding: '10px 14px',
     boxShadow: '0 8px 24px rgba(27, 58, 92, 0.12)',
     fontSize: 13,
-    color: '#1B3A5C',
+    color: '#072B56',
     display: 'flex',
     alignItems: 'center',
     gap: 10,
     maxWidth: 320,
   }
   const buttonStyle: React.CSSProperties = {
-    background: '#1B3A5C',
+    background: '#072B56',
     color: '#FFFFFF',
     border: 'none',
     borderRadius: 8,
@@ -176,7 +176,7 @@ export function PushNotificationManager() {
   }
   const linkButtonStyle: React.CSSProperties = {
     background: 'transparent',
-    color: '#717680',
+    color: '#494B4D',
     border: 'none',
     fontSize: 12,
     cursor: 'pointer',

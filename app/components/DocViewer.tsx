@@ -70,7 +70,7 @@ export function DocViewer({
       <div style={{
         flexShrink: 0, display: 'flex', alignItems: 'center', gap: '0.75rem',
         padding: 'calc(0.75rem + env(safe-area-inset-top)) 1rem 0.75rem',
-        background: '#1B3A5C', color: '#fff',
+        background: '#072B56', color: '#fff',
         boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
       }}>
         <button
@@ -105,7 +105,7 @@ export function DocViewer({
           title="Open in new tab"
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#C8D6E5', flexShrink: 0, padding: '0.375rem',
+            color: '#C9DAF0', flexShrink: 0, padding: '0.375rem',
           }}
         >
           <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -238,3 +238,6 @@ textarea.cd-input { padding: 10px 12px; line-height: 1.45; resize: vertical; }
   .cd-item-title { display: flex; }
   .cd-item-card { background: var(--cd-surface); }
 }
+
+/* Page titles use the condensed display face everywhere. */
+h1 { font-family: var(--cd-font-display); letter-spacing: 0.005em; }

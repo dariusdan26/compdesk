@@ -18,7 +18,7 @@ interface SDSDocument {
 }
 
 const CATEGORY_COLORS: Record<string, { bg: string; icon: string; border: string }> = {
-  'Laminating Resins':       { bg: '#DBEAFE', icon: '#1D4ED8', border: '#BFDBFE' },
+  'Laminating Resins':       { bg: '#E8EFF8', icon: '#1D569E', border: '#C9DAF0' },
   'Gelcoats':                { bg: '#FEF3C7', icon: '#B45309', border: '#FDE68A' },
   'Tooling Gelcoats':        { bg: '#FCE7F3', icon: '#BE185D', border: '#FBCFE8' },
   'Tooling Resins & Cores':  { bg: '#EDE9FE', icon: '#6D28D9', border: '#DDD6FE' },
@@ -26,12 +26,12 @@ const CATEGORY_COLORS: Record<string, { bg: string; icon: string; border: string
   'Primers & Topcoats':      { bg: '#CCFBF1', icon: '#0F766E', border: '#99F6E4' },
   'Adhesives':               { bg: '#F5D0FE', icon: '#A21CAF', border: '#F0ABFC' },
   'Core Materials':          { bg: '#D1FAE5', icon: '#15803D', border: '#A7F3D0' },
-  'Process Materials':       { bg: '#E2E8F0', icon: '#475569', border: '#CBD5E1' },
+  'Process Materials':       { bg: '#E6E8EB', icon: '#494B4D', border: '#D5D9DE' },
   'Additives & Promoters':   { bg: '#E0E7FF', icon: '#4338CA', border: '#C7D2FE' },
   'Pigments & Colorants':    { bg: '#FFE4E6', icon: '#BE123C', border: '#FECDD3' },
   'Solvents & Cleaners':     { bg: '#FFEDD5', icon: '#EA580C', border: '#FED7AA' },
   'Safety Equipment':        { bg: '#DCFCE7', icon: '#059669', border: '#BBF7D0' },
-  'General':                 { bg: '#F2F3F5', icon: '#475569', border: '#E2E8F0' },
+  'General':                 { bg: '#F1F2F4', icon: '#494B4D', border: '#E6E8EB' },
 }
 
 function categoryStyle(cat: string) {
@@ -129,7 +129,7 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F0F2F5' }}>
+    <div style={{ minHeight: '100vh', background: '#F3F4F6' }}>
       {/* Header */}
       <PageHeader title="SDS Vault" />
 
@@ -140,9 +140,9 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
             <div style={{ width: '2.5rem', height: '2.5rem', borderRadius: '0.625rem', background: '#FEE2E2', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <PDFIcon color="#DC2626" />
             </div>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#1B3A5C' }}>SDS Vault</h1>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#072B56' }}>SDS Vault</h1>
           </div>
-          <p style={{ color: '#717680', fontSize: '0.875rem', marginLeft: '3.25rem' }}>
+          <p style={{ color: '#494B4D', fontSize: '0.875rem', marginLeft: '3.25rem' }}>
             {initialDocs.length === 0
               ? 'No safety data sheets uploaded yet.'
               : `${initialDocs.length} document${initialDocs.length === 1 ? '' : 's'} · Click any sheet to open as PDF`}
@@ -153,7 +153,7 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
         {initialDocs.length > 0 && (
           <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
             <div style={{ position: 'relative', flex: '1 1 220px', minWidth: '180px' }}>
-              <svg style={{ position: 'absolute', left: '0.625rem', top: '50%', transform: 'translateY(-50%)', width: '1rem', height: '1rem', color: '#8A8F96', pointerEvents: 'none' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg style={{ position: 'absolute', left: '0.625rem', top: '50%', transform: 'translateY(-50%)', width: '1rem', height: '1rem', color: '#6B7178', pointerEvents: 'none' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <input
@@ -161,20 +161,20 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
                 placeholder="Search by name or manufacturer…"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                style={{ width: '100%', paddingLeft: '2.25rem', paddingRight: '0.75rem', paddingTop: '0.4375rem', paddingBottom: '0.4375rem', borderRadius: '0.5rem', border: '1px solid #C8CDD3', color: '#1B3A5C', fontSize: '0.875rem', background: '#fff', boxSizing: 'border-box' }}
+                style={{ width: '100%', paddingLeft: '2.25rem', paddingRight: '0.75rem', paddingTop: '0.4375rem', paddingBottom: '0.4375rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#072B56', fontSize: '0.875rem', background: '#fff', boxSizing: 'border-box' }}
               />
             </div>
             <select
               value={filterCategory}
               onChange={e => setFilterCategory(e.target.value)}
-              style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #C8CDD3', color: '#1B3A5C', fontSize: '0.875rem', background: '#fff' }}
+              style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#072B56', fontSize: '0.875rem', background: '#fff' }}
             >
               {categories.map(c => <option key={c}>{c}</option>)}
             </select>
             {(search || filterCategory !== 'All') && (
               <button
                 onClick={() => { setSearch(''); setFilterCategory('All') }}
-                style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #C8CDD3', color: '#717680', fontSize: '0.875rem', background: '#fff', cursor: 'pointer' }}
+                style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#494B4D', fontSize: '0.875rem', background: '#fff', cursor: 'pointer' }}
               >
                 Clear
               </button>
@@ -182,7 +182,7 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
             {filtered.length > 0 && (
               <button
                 onClick={toggleSelectAllVisible}
-                style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #C8CDD3', color: '#1B3A5C', fontSize: '0.875rem', background: '#fff', cursor: 'pointer', fontWeight: 500 }}
+                style={{ padding: '0.4375rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #B9C0C8', color: '#072B56', fontSize: '0.875rem', background: '#fff', cursor: 'pointer', fontWeight: 500 }}
               >
                 {allVisibleSelected ? 'Deselect All' : 'Select All'}
               </button>
@@ -192,19 +192,19 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
 
         {/* Empty state */}
         {initialDocs.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '5rem 1rem', background: '#fff', borderRadius: '1rem', border: '1px solid #D4D7DC' }}>
+          <div style={{ textAlign: 'center', padding: '5rem 1rem', background: '#fff', borderRadius: '1rem', border: '1px solid #D5D9DE' }}>
             <div style={{ width: '4rem', height: '4rem', borderRadius: '1rem', background: '#FEE2E2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
               <PDFIcon color="#DC2626" />
             </div>
-            <p style={{ color: '#717680', fontSize: '0.9375rem', marginBottom: '0.5rem', fontWeight: 500 }}>No SDS documents yet</p>
-            <p style={{ color: '#9CA3AF', fontSize: '0.8125rem' }}>Ask an admin to upload safety data sheets.</p>
+            <p style={{ color: '#494B4D', fontSize: '0.9375rem', marginBottom: '0.5rem', fontWeight: 500 }}>No SDS documents yet</p>
+            <p style={{ color: '#8A9199', fontSize: '0.8125rem' }}>Ask an admin to upload safety data sheets.</p>
           </div>
         )}
 
         {/* No results */}
         {initialDocs.length > 0 && filtered.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '3rem 1rem', background: '#fff', borderRadius: '1rem', border: '1px solid #D4D7DC' }}>
-            <p style={{ color: '#717680', fontSize: '0.9375rem' }}>No documents match your search.</p>
+          <div style={{ textAlign: 'center', padding: '3rem 1rem', background: '#fff', borderRadius: '1rem', border: '1px solid #D5D9DE' }}>
+            <p style={{ color: '#494B4D', fontSize: '0.9375rem' }}>No documents match your search.</p>
           </div>
         )}
 
@@ -221,8 +221,8 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
                       <polyline points="14 2 14 8 20 8" />
                     </svg>
                   </div>
-                  <h2 style={{ fontSize: '0.9375rem', fontWeight: 700, color: '#1B3A5C' }}>{category}</h2>
-                  <span style={{ fontSize: '0.75rem', color: '#8A8F96', fontWeight: 500 }}>({docs.length})</span>
+                  <h2 style={{ fontSize: '0.9375rem', fontWeight: 700, color: '#072B56' }}>{category}</h2>
+                  <span style={{ fontSize: '0.75rem', color: '#6B7178', fontWeight: 500 }}>({docs.length})</span>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -235,7 +235,7 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
                           display: 'flex', alignItems: 'center', gap: '0.75rem',
                           background: isSelected ? '#F0F7FF' : '#fff',
                           borderRadius: '0.75rem', padding: '0.875rem 1.125rem',
-                          border: `1px solid ${isSelected ? '#A8B8CC' : '#D4D7DC'}`,
+                          border: `1px solid ${isSelected ? '#8FA9C9' : '#D5D9DE'}`,
                           transition: 'box-shadow 0.15s, border-color 0.15s, background 0.15s',
                         }}
                       >
@@ -244,7 +244,7 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
                           checked={isSelected}
                           onChange={() => toggleSelect(doc.id)}
                           aria-label={`Select ${doc.title}`}
-                          style={{ width: '1.125rem', height: '1.125rem', cursor: 'pointer', accentColor: '#1B3A5C', flexShrink: 0 }}
+                          style={{ width: '1.125rem', height: '1.125rem', cursor: 'pointer', accentColor: '#072B56', flexShrink: 0 }}
                         />
                         <button
                           type="button"
@@ -269,21 +269,21 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
 
                           {/* Title & meta */}
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <p style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#1B3A5C', marginBottom: '1px',
+                            <p style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#072B56', marginBottom: '1px',
                               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                             }}>
                               {doc.title}
                             </p>
                             {doc.manufacturer && (
-                              <p style={{ fontSize: '0.75rem', color: '#717680' }}>{doc.manufacturer}</p>
+                              <p style={{ fontSize: '0.75rem', color: '#494B4D' }}>{doc.manufacturer}</p>
                             )}
                           </div>
 
                           {/* Size + open indicator */}
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
-                            <span style={{ fontSize: '0.75rem', color: '#B0B4B9' }}>{formatFileSize(doc.fileSize)}</span>
+                            <span style={{ fontSize: '0.75rem', color: '#8A9199' }}>{formatFileSize(doc.fileSize)}</span>
                             <span style={{ fontSize: '0.6875rem', fontWeight: 600, padding: '2px 8px', borderRadius: '9999px', background: '#FEE2E2', color: '#DC2626' }}>{extOfFilename(doc.filename).slice(1).toUpperCase()}</span>
-                            <svg width="14" height="14" fill="none" stroke="#B0B4B9" viewBox="0 0 24 24">
+                            <svg width="14" height="14" fill="none" stroke="#8A9199" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                             </svg>
                           </div>
@@ -301,7 +301,7 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
       {selected.size > 0 && (
         <div style={{
           position: 'fixed', bottom: '1.25rem', left: '50%', transform: 'translateX(-50%)',
-          background: '#1B3A5C', color: '#fff', borderRadius: '9999px',
+          background: '#072B56', color: '#fff', borderRadius: '9999px',
           padding: '0.625rem 0.75rem 0.625rem 1.25rem',
           display: 'flex', alignItems: 'center', gap: '0.875rem',
           boxShadow: '0 8px 24px rgba(27,58,92,0.35)', zIndex: 50,
@@ -317,7 +317,7 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
             onClick={() => { setSelected(new Set()); setDownloadError(null) }}
             disabled={downloading}
             style={{
-              background: 'transparent', color: '#C8D6E5', border: 'none',
+              background: 'transparent', color: '#C9DAF0', border: 'none',
               fontSize: '0.8125rem', cursor: downloading ? 'not-allowed' : 'pointer',
               padding: '0.25rem 0.5rem',
             }}
@@ -328,7 +328,7 @@ export default function SDSVault({ initialDocs }: { initialDocs: SDSDocument[] }
             onClick={handleDownloadSelected}
             disabled={downloading}
             style={{
-              background: '#fff', color: '#1B3A5C', border: 'none',
+              background: '#fff', color: '#072B56', border: 'none',
               borderRadius: '9999px', padding: '0.5rem 1rem',
               fontSize: '0.8125rem', fontWeight: 600,
               cursor: downloading ? 'wait' : 'pointer',

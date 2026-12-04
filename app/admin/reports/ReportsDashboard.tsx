@@ -48,17 +48,17 @@ export type ReportsData = {
 
 // ─── Palette ────────────────────────────────────────────────────────────────
 const COLOR = {
-  navy: '#1B3A5C',
-  blue: '#4E7FB5',
-  lightBlue: '#6B94C0',
-  border: '#D4D7DC',
-  muted: '#717680',
-  bg: '#F0F2F5',
+  navy: '#072B56',
+  blue: '#1D569E',
+  lightBlue: '#2366B2',
+  border: '#D5D9DE',
+  muted: '#494B4D',
+  bg: '#F3F4F6',
   green: '#059669',
   amber: '#CA8A04',
   red: '#DC2626',
   orange: '#EA580C',
-  slate: '#475569',
+  slate: '#494B4D',
   violet: '#7C3AED',
 }
 
@@ -402,7 +402,7 @@ export default function ReportsDashboard({ data }: { data: ReportsData }) {
                 <div style={{
                   height: 8,
                   borderRadius: 999,
-                  background: '#F2F3F5',
+                  background: '#F1F2F4',
                   overflow: 'hidden',
                 }}>
                   <div style={{

@@ -10,14 +10,14 @@ export default function Icon() {
         style={{
           width: 32,
           height: 32,
-          background: '#1B3A5C',
+          background: '#072B56',
           borderRadius: 8,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="#6B94C0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#2366B2">
           <path d="M12 2L21.39 7.5V16.5L12 22L2.61 16.5V7.5L12 2Z" />
         </svg>
       </div>
