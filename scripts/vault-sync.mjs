@@ -131,7 +131,8 @@ function inferCategory(filename) {
   if (/gelcoat|polygel|\bgc\s?\d/.test(n)) return 'Gelcoats'
 
   // Known CEM gelcoat product numbers (bare 3-digit codes with no I-/CR-/M-/ABS-/PC-/ST-/GC- prefix)
-  if (/^(?:cem\s+)?(?:100|200|250|490|500|550|920)(?:\s|$)/.test(n)) return 'Gelcoats'
+  if (/^(?:cem\s+)?(?:100|200|250|490|500|550)(?:\s|$)/.test(n)) return 'Gelcoats'
+  if (/^(?:cem\s+)?920(?:\s|$)/.test(n)) return 'Laminating Resins' // cultured-marble casting resin, not a gelcoat
 
   return 'General'
 }
